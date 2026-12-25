@@ -1,0 +1,3 @@
+ENVIRONMENT=local
+EMBEDDER_URL=http://localhost:8100
+EMBEDDER_SECRET=local-development-secret

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const EMBEDDING_DIMENSIONS = 512;
-export const EMBEDDING_MODEL = "laion/larger_clap_music";
+export const EMBEDDING_MODEL = "laion/larger_clap_music_and_speech";
 export const PEAK_COUNT = 96;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_FILES = 20;

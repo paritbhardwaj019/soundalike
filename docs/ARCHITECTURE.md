@@ -47,7 +47,7 @@ Errors: 401 bad secret, 413 too large, 422 not decodable or empty or longer than
 
 - Library samples have `owner_id null`. Everyone sees them.
 - Uploads belong to an anonymous session: a random 256-bit token in an `HttpOnly`, `SameSite=Lax`, `Secure` (outside local) cookie named `soundalike_session`. Only its SHA-256 hash is stored, as `owner_id`.
-- Every read, search, audio and delete query filters on `owner_id is null or owner_id = :session`. Another visitor's upload returns 404, never 403.
+- Every read, search, audio and delete query filters on `owner_id is null or (owner_id = :session and expires_at > now())`. Another visitor's upload returns 404, never 403.
 - Uploads expire after 24 hours. An hourly cron removes the R2 object first, then the row.
 
 ## Upload flow

@@ -1,0 +1,6 @@
+*
+!pyproject.toml
+!uv.lock
+!embedder
+!tests
+**/__pycache__

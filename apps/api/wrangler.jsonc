@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "soundalike-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "WEB_ORIGIN": "http://localhost:3100",
+    "EMBEDDER_URL": "http://localhost:8100"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgres://soundalike:soundalike@localhost:5433/soundalike"
+    }
+  ],
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "soundalike-audio" }],
+  "queues": {
+    "producers": [{ "binding": "EMBED_QUEUE", "queue": "soundalike-embed" }],
+    "consumers": [
+      {
+        "queue": "soundalike-embed",
+        "max_batch_size": 5,
+        "max_batch_timeout": 2,
+        "max_retries": 3,
+        "max_concurrency": 2,
+        "dead_letter_queue": "soundalike-embed-dlq"
+      }
+    ]
+  },
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "triggers": { "crons": ["0 * * * *"] },
+  "observability": { "enabled": true }
+}

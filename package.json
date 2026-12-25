@@ -5,7 +5,8 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "tests/*"
+    "tests/*",
+    "tools/*"
   ],
   "scripts": {
     "dev": "turbo run dev",
@@ -16,7 +17,7 @@
     "format": "biome check --write .",
     "db:up": "docker compose up -d --wait postgres",
     "db:migrate": "bun run --cwd packages/db migrate",
-    "db:seed": "bun run --cwd packages/db seed"
+    "db:seed": "bun run --cwd tools/seed seed"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

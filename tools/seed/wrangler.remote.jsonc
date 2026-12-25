@@ -1,0 +1,5 @@
+{
+  "name": "soundalike-seed",
+  "compatibility_date": "2026-12-17",
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "soundalike-audio", "remote": true }]
+}
