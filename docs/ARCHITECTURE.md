@@ -2,6 +2,8 @@
 
 Find sounds by describing them or by dropping one in. One page, no accounts.
 
+![Architecture: the browser talks to a Next.js app, which calls a Hono API on Cloudflare Workers. The API uses a queue, R2, a Python embedder and Postgres.](architecture.excalidraw.svg)
+
 ## Parts
 
 | Path                 | Responsibility                                                                    | Port |

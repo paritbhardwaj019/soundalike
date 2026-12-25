@@ -10,16 +10,9 @@ Producers have folders full of files named `kick_final_27.wav`. Soundalike searc
 
 Every sound goes once through [CLAP](https://huggingface.co/laion/larger_clap_music_and_speech), an open model that places audio and text in the same 512-number space. A search turns the query into the same kind of vector, and Postgres sorts the library by cosine distance. There is no LLM and no paid API call.
 
-```mermaid
-flowchart LR
-  Browser --> Web[Next.js]
-  Web -->|/api/v1| API[Hono on Workers]
-  API --> DB[(Postgres + pgvector)]
-  API --> R2[(R2 audio)]
-  API -->|upload jobs| Queue[Cloudflare Queue]
-  Queue --> API
-  API -->|text and audio| Embedder[Python + CLAP]
-```
+![Architecture: the browser talks to a Next.js app, which calls a Hono API on Cloudflare Workers. The API uses a queue, R2, a Python embedder and Postgres.](docs/architecture.excalidraw.svg)
+
+To edit the diagram, open [the file](docs/architecture.excalidraw.svg) in [Excalidraw](https://excalidraw.com) and export it as SVG with "Embed scene" on.
 
 | Part                      | Path                 | Built with                               |
 | ------------------------- | -------------------- | ---------------------------------------- |
