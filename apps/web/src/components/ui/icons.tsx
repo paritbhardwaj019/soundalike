@@ -33,14 +33,21 @@ export const StopIcon = () => (
 
 export const SimilarIcon = () => (
   <Icon>
-    <circle cx="7.5" cy="10" r="4.5" />
-    <circle cx="12.5" cy="10" r="4.5" />
+    <circle className="icon-left" cx="7.5" cy="10" r="4.5" />
+    <circle className="icon-right" cx="12.5" cy="10" r="4.5" />
   </Icon>
 );
 
 export const DownloadIcon = () => (
   <Icon>
-    <path d="M10 3v9.5M6 9l4 4 4-4M4 16.500h12" />
+    <path className="icon-arrow" d="M10 3v9.5M6 9l4 4 4-4" />
+    <path d="M4 16.5h12" />
+  </Icon>
+);
+
+export const CheckIcon = () => (
+  <Icon>
+    <path className="icon-check" pathLength="1" d="m4.5 10.5 3.5 3.5 7.5-8" />
   </Icon>
 );
 
@@ -68,8 +75,25 @@ export const TrashIcon = () => (
   </Icon>
 );
 
-export const VolumeIcon = () => (
+export const VolumeIcon = ({ volume }: { volume: number }) => (
   <Icon>
-    <path d="M4 8v4h2.500L10 15V5L6.500 8H4ZM13 7.500a3.500 3.500 0 0 1 0 5" />
+    <path d="M3 8v4h2.5L9 15V5L5.5 8H3Z" />
+    {volume === 0 ? (
+      <path d="m12.5 8 4 4M16.5 8l-4 4" />
+    ) : (
+      <>
+        <path d="M11.5 7.5a3.5 3.5 0 0 1 0 5" />
+        <path
+          className="icon-wave"
+          data-on={volume > 1 / 3 || undefined}
+          d="M13.5 5.5a6 6 0 0 1 0 9"
+        />
+        <path
+          className="icon-wave"
+          data-on={volume > 2 / 3 || undefined}
+          d="M15.5 3.5a8.5 8.5 0 0 1 0 13"
+        />
+      </>
+    )}
   </Icon>
 );

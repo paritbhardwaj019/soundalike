@@ -1,10 +1,12 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { PlayIcon, StopIcon } from "@/components/ui/icons";
 import { isSounding } from "@/features/player/machine";
 import { getPlayer, usePlayer } from "@/features/player/use-player";
 import { plural } from "@/lib/format";
+import { flyTitle } from "./title-flight";
 import { modeOf, type SearchState, type TrailStep } from "./url-state";
 import { useFileTrack } from "./use-file-track";
 
@@ -35,6 +37,9 @@ export function ContextBar({
   const player = usePlayer();
   const sounding = player.id === track?.id && isSounding(player.status);
   const { lead, subject } = headline(state, track?.name);
+  const subjectRef = useRef<HTMLElement>(null);
+  const similarId = state.trail.at(-1)?.id;
+  useLayoutEffect(() => flyTitle(similarId, subjectRef.current), [similarId]);
   const earlier = state.trail.slice(0, -1);
   return (
     <div className="context">
@@ -64,7 +69,14 @@ export function ContextBar({
         ) : null}
         <h1 title={subject}>
           {lead}
-          {subject ? <strong className="subject"> {subject}</strong> : null}
+          {subject ? (
+            <>
+              {" "}
+              <strong ref={subjectRef} className="subject">
+                {subject}
+              </strong>
+            </>
+          ) : null}
         </h1>
         <span className="context-count">
           {failed ? null : count === null ? "…" : plural(count, "sound")}

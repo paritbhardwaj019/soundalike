@@ -2,13 +2,15 @@
 
 import { memo } from "react";
 import { IconButton } from "@/components/ui/button";
-import { DownloadIcon, PlayIcon, SimilarIcon, StopIcon } from "@/components/ui/icons";
+import { PlayIcon, SimilarIcon, StopIcon } from "@/components/ui/icons";
 import { isSounding, type PlayerStatus } from "@/features/player/machine";
 import { getPlayer, useProgress } from "@/features/player/use-player";
 import { Waveform } from "@/features/player/waveform";
 import { formatDuration } from "@/lib/format";
 import { MATCH_STEPS, matchLabel } from "@/lib/match";
+import { DownloadLink } from "./download-link";
 import type { Result } from "./use-results";
+import { WaveButton } from "./wave-button";
 
 function LiveWaveform({ sample }: { sample: Result }) {
   const progress = useProgress(sample.id);
@@ -94,25 +96,21 @@ export const SampleRow = memo(function SampleRow({
         </span>
       </td>
       <td className="cell-wave">
-        <button
-          type="button"
-          className="wave-hit"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={(event) => {
-            event.currentTarget.closest("tr")?.focus();
-            const box = event.currentTarget.getBoundingClientRect();
-            const at = event.detail ? (event.clientX - box.left) / box.width : 0;
-            getPlayer().play(sample, Math.min(0.99, Math.max(0, at)));
+        <WaveButton
+          durationMs={sample.durationMs}
+          onSeek={(at, row) => {
+            row?.focus();
+            getPlayer().play(sample, at);
           }}
         >
           {current ? <LiveWaveform sample={sample} /> : <Waveform peaks={sample.peaks} />}
-        </button>
+        </WaveButton>
       </td>
       <td className="cell-time">{formatDuration(sample.durationMs)}</td>
       <td className="cell-match">{level === null ? null : <MatchMeter level={level} />}</td>
       <td className="cell-actions">
         <IconButton
+          className="btn-similar"
           label={`Find sounds similar to ${sample.name}`}
           tip="Find similar"
           tabIndex={tab}
@@ -120,17 +118,7 @@ export const SampleRow = memo(function SampleRow({
         >
           <SimilarIcon />
         </IconButton>
-        <a
-          className="btn btn-quiet btn-icon"
-          href={sample.downloadUrl}
-          download
-          tabIndex={tab}
-          aria-label={`Download ${sample.name}`}
-          data-tip="Download"
-          data-download
-        >
-          <DownloadIcon />
-        </a>
+        <DownloadLink href={sample.downloadUrl} name={sample.name} tabIndex={tab} />
       </td>
     </tr>
   );

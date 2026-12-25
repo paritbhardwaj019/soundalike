@@ -47,8 +47,20 @@ export function IconButton({
   );
 }
 
-export function PianoKey({ pressed, ...props }: ComponentProps<"button"> & { pressed?: boolean }) {
-  return <button type="button" className="piano-key" aria-pressed={pressed} {...props} />;
+export function PianoKey({
+  pressed,
+  sounding,
+  ...props
+}: ComponentProps<"button"> & { pressed?: boolean; sounding?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="piano-key"
+      aria-pressed={pressed}
+      data-sounding={sounding || undefined}
+      {...props}
+    />
+  );
 }
 
 export function Keycap({ children }: { children: ReactNode }) {

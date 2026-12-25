@@ -127,11 +127,13 @@ const KEYS_WITHOUT_SHARP = new Set([2, 6]);
 export function CategoryFilter<T extends string>({
   options,
   selected,
+  sounding,
   onToggle,
   onReset,
 }: {
   options: readonly T[];
   selected: readonly T[];
+  sounding: string | undefined;
   onToggle: (option: T) => void;
   onReset: () => void;
 }) {
@@ -154,6 +156,7 @@ export function CategoryFilter<T extends string>({
           )}
           <PianoKey
             pressed={selected.includes(option)}
+            sounding={option === sounding}
             onClick={() => {
               playPianoKey(index + 1);
               onToggle(option);

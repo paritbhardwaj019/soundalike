@@ -80,7 +80,7 @@ export function Transport() {
           </p>
         )}
         <label className="transport-volume">
-          <VolumeIcon />
+          <VolumeIcon volume={volume} />
           <span className="sr-only">Volume</span>
           <input
             type="range"

@@ -18,6 +18,7 @@ import { rememberFile } from "./files";
 import { ResultsList, ResultsSkeleton } from "./results-list";
 import { CategoryFilter, SearchBar } from "./search-bar";
 import { ShortcutSheet } from "./shortcut-sheet";
+import { prepareTitleFlight } from "./title-flight";
 import {
   EMPTY_STATE,
   modeOf,
@@ -106,6 +107,7 @@ export function Workbench() {
     (sample: { id: string; name: string }) => {
       followResults.current = true;
       setPanel(null);
+      prepareTitleFlight(sample.id);
       navigate(withSimilar(stateRef.current, sample));
       window.scrollTo({ top: 0 });
     },
@@ -198,6 +200,7 @@ export function Workbench() {
           <CategoryFilter
             options={CATEGORIES}
             selected={state.categories}
+            sounding={player.status === "playing" ? player.track?.category : undefined}
             onToggle={(category) => navigate(toggleCategory(state, category), { replace: true })}
             onReset={() => navigate({ ...state, categories: [] }, { replace: true })}
           />
