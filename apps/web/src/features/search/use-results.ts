@@ -9,7 +9,7 @@ import {
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ApiError, request } from "@/lib/api";
-import { getFile } from "./files";
+import { loadFile } from "./files";
 import { modeOf, type SearchState } from "./url-state";
 
 export type Result = Sample & { similarity?: number };
@@ -49,7 +49,7 @@ async function fetchPage(
       return request(`/samples/${state.trail.at(-1)?.id}/similar?${params}`, searchResponseSchema, {
         signal,
       });
-    const file = getFile(state.file ?? "");
+    const file = await loadFile(state.file ?? "");
     if (!file) throw new ApiError("not_found", "The file is no longer loaded");
     const body = new FormData();
     body.append("file", file);

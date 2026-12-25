@@ -232,7 +232,7 @@
     --tip-right: 0;
     --tip-x: 0;
   }
-  .cell-play [data-tip],
+  :is(.cell-play, .context-line) [data-tip],
   .upload > [data-tip]:first-child {
     --tip-left: 0;
     --tip-right: auto;
@@ -461,6 +461,9 @@
     align-items: center;
     gap: 0.75rem;
     min-height: 3rem;
+  }
+  .context-line:has(> .btn-icon) {
+    min-height: 4rem;
   }
   .context h1 {
     min-width: 0;

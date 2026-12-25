@@ -1,7 +1,8 @@
 import type { Sample } from "@soundalike/contracts";
 import { INITIAL_PLAYER, type PlayerEvent, type PlayerState, playerReducer } from "./machine";
 
-export type Track = Pick<Sample, "id" | "name" | "category" | "audioUrl" | "durationMs" | "peaks">;
+export type Track = Pick<Sample, "id" | "name" | "audioUrl" | "durationMs" | "peaks"> &
+  Partial<Pick<Sample, "category">>;
 
 export type AudioLike = Pick<
   HTMLAudioElement,

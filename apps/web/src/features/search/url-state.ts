@@ -13,6 +13,7 @@ export type SearchMode = "browse" | "text" | "similar" | "audio";
 
 export const MAX_TRAIL = 6;
 export const MAX_QUERY = 200;
+const FILE_TOKEN = /^[0-9a-f]{8}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export const EMPTY_STATE: SearchState = { query: "", categories: [], trail: [], file: null };
@@ -23,10 +24,7 @@ function parseStep(value: string): TrailStep | null {
   return { id, name: value.slice(37) || "Untitled sound" };
 }
 
-export function parseState(
-  params: URLSearchParams,
-  hasFile: (token: string) => boolean,
-): SearchState {
+export function parseState(params: URLSearchParams): SearchState {
   const wanted = (params.get("c") ?? "").split(",").map((c) => categorySchema.safeParse(c).data);
   const file = params.get("file");
   return {
@@ -37,7 +35,7 @@ export function parseState(
       .map(parseStep)
       .filter((step) => step !== null)
       .slice(-MAX_TRAIL),
-    file: file && hasFile(file) ? file : null,
+    file: file && FILE_TOKEN.test(file) ? file : null,
   };
 }
 

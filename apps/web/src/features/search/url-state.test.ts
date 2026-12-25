@@ -11,8 +11,7 @@ import {
 } from "./url-state";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const parse = (search: string, files: string[] = []) =>
-  parseState(new URLSearchParams(search), (token) => files.includes(token));
+const parse = (search: string) => parseState(new URLSearchParams(search));
 
 describe("url state", () => {
   it("round-trips query, categories and trail, including names with dots and ampersands", () => {
@@ -32,7 +31,7 @@ describe("url state", () => {
     expect(state.categories).toEqual(["kick"]);
     expect(state.trail).toEqual([]);
     expect(state.file).toBeNull();
-    expect(parse("?file=abc", ["abc"]).file).toBe("abc");
+    expect(parse("?file=5d5f56be").file).toBe("5d5f56be");
   });
 
   it("caps the trail and truncates when stepping back", () => {

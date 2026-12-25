@@ -53,7 +53,7 @@ export function Transport() {
             <>
               <strong className="truncate">{track.name}</strong>
               <span className="meta">
-                {status === "error" ? "Couldn't play this sound" : track.category}
+                {status === "error" ? "Couldn't play this sound" : (track.category ?? "your file")}
               </span>
             </>
           ) : (
