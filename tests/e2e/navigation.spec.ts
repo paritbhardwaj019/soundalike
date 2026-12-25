@@ -42,6 +42,28 @@ test("similar trail grows and browser back and forward walk it", async ({ page }
   await expect(trail).toBeHidden();
 });
 
+test("choosing find similar cancels text that was still being typed", async ({ page }) => {
+  await openLibrary(page);
+  const first = await names(page).nth(0).innerText();
+  const textSearches: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/search/text")) textSearches.push(request.url());
+  });
+  await page.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>("[data-search-input]");
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setValue?.call(input, "kick");
+    input?.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector<HTMLElement>("tr[data-row] .cell-actions button")?.click();
+  });
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(`Similar to ${first}`);
+  await expect(page.getByRole("textbox", { name: "Describe a sound" })).toHaveValue("");
+  await page.waitForLoadState("networkidle");
+  await expect(heading).toHaveText(`Similar to ${first}`);
+  expect(textSearches).toEqual([]);
+});
+
 test("a real library sound plays through and returns to idle", async ({ page }) => {
   await page.addInitScript(() => {
     const play = HTMLMediaElement.prototype.play;

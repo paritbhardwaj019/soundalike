@@ -5,6 +5,7 @@ export const EMBEDDING_MODEL = "laion/larger_clap_music_and_speech";
 export const PEAK_COUNT = 96;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_FILES = 20;
+export const MAX_STORED_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 export const UPLOAD_TTL_HOURS = 24;
 export const DEFAULT_RESULT_LIMIT = 24;
 export const MAX_RESULT_LIMIT = 50;
@@ -34,6 +35,7 @@ export const sampleSchema = z.object({
   durationMs: z.number().int().nonnegative().nullable(),
   peaks: z.array(z.number().min(0).max(1)),
   status: sampleStatusSchema,
+  failureReason: z.string().nullable(),
   origin: z.enum(["library", "upload"]),
   creator: z.string().nullable(),
   sourceUrl: z.url().nullable(),
@@ -63,7 +65,6 @@ export const textSearchRequestSchema = z.object({
   categories: categoriesSchema.default([]),
   limit: limitSchema,
 });
-export type TextSearchRequest = z.input<typeof textSearchRequestSchema>;
 
 export const similarQuerySchema = z.object({
   categories: categoriesQuerySchema,
@@ -77,7 +78,6 @@ export const browseQuerySchema = z.object({
   cursor: z.uuid().optional(),
   limit: limitSchema,
 });
-export type BrowseQuery = z.input<typeof browseQuerySchema>;
 
 export const searchResponseSchema = z.object({
   results: z.array(searchResultSchema),
@@ -99,6 +99,7 @@ export const errorCodeSchema = z.enum([
   "not_found",
   "file_too_large",
   "too_many_files",
+  "uploads_full",
   "unsupported_audio",
   "rate_limited",
   "embedder_unavailable",
@@ -122,7 +123,6 @@ export const embedAudioResponseSchema = embedTextResponseSchema.extend({
   durationMs: z.number().int().nonnegative(),
   peaks: z.array(z.number().min(0).max(1)).length(PEAK_COUNT),
 });
-export type EmbedAudioResponse = z.infer<typeof embedAudioResponseSchema>;
 
 export const embedJobSchema = z.object({ sampleId: z.uuid() });
 export type EmbedJob = z.infer<typeof embedJobSchema>;

@@ -22,12 +22,17 @@ describe("player state machine", () => {
   });
 });
 
-type Fake = AudioLike & { playing: boolean; settle: (error?: Error) => void };
+type Fake = AudioLike & {
+  playing: boolean;
+  emit: (type: string) => void;
+  settle: (error?: Error) => void;
+};
 
 function setup() {
   const audios = new Map<string, Fake>();
   const player = createPlayer({
     createAudio: (url) => {
+      const handlers = new Map<string, () => void>();
       const audio: Fake = {
         src: url,
         currentTime: 0,
@@ -35,7 +40,10 @@ function setup() {
         volume: 1,
         playing: false,
         settle: () => {},
-        addEventListener: () => {},
+        addEventListener: (type: string, handler: unknown) => {
+          handlers.set(type, handler as () => void);
+        },
+        emit: (type) => handlers.get(type)?.(),
         play: () => {
           audio.playing = true;
           return new Promise<void>((resolve, reject) => {
@@ -82,6 +90,25 @@ describe("player engine", () => {
     expect(player.isAuditioning()).toBe(true);
     player.stop();
     expect(player.isAuditioning()).toBe(false);
+  });
+
+  it("returns to idle when the audio ends", async () => {
+    const { player, audios } = setup();
+    player.play(track("a"));
+    audios.get("/a")?.settle();
+    await Promise.resolve();
+    audios.get("/a")?.emit("ended");
+    expect(player.getSnapshot()).toMatchObject({ id: "a", status: "idle" });
+  });
+
+  it("loads a sound again after its preload failed", async () => {
+    const { player, audios } = setup();
+    player.preload([track("a")]);
+    const broken = audios.get("/a");
+    broken?.emit("error");
+    expect(player.getSnapshot().status).toBe("idle");
+    player.play(track("a"));
+    expect(audios.get("/a")).not.toBe(broken);
   });
 
   it("toggles off and reports a real failure", async () => {

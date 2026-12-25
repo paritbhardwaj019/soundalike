@@ -1,4 +1,4 @@
-import type { Category } from "@soundalike/contracts";
+import { type Category, MAX_STORED_UPLOAD_BYTES, MAX_UPLOAD_FILES } from "@soundalike/contracts";
 import {
   type AnyColumn,
   and,
@@ -9,7 +9,9 @@ import {
   getTableColumns,
   gt,
   inArray,
+  isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   or,
@@ -21,6 +23,8 @@ import type { Database } from "./client";
 import { type NewSampleRow, samples } from "./schema";
 
 const { embedding: _, ...columns } = getTableColumns(samples);
+
+export type UploadRow = Omit<NewSampleRow, "ownerId" | "expiresAt"> & { expiresAt: Date };
 
 type OwnershipColumns = { ownerId: AnyColumn; expiresAt: AnyColumn };
 
@@ -137,9 +141,33 @@ export function listUploads(db: Database, sessionId: string) {
     .orderBy(desc(samples.createdAt), asc(samples.id));
 }
 
-export async function createUploads(db: Database, rows: NewSampleRow[]) {
-  if (rows.length === 0) return [];
-  return db.insert(samples).values(rows).returning(columns);
+export async function uploadRoom(db: Pick<Database, "select">, sessionId: string) {
+  const [usage] = await db
+    .select({
+      kept: sql<number>`count(*) filter (where ${and(
+        ownedBy(sessionId),
+        ne(samples.status, "failed"),
+      )})`.mapWith(Number),
+      bytes: sql<number>`coalesce(sum(${samples.sizeBytes}), 0)`.mapWith(Number),
+    })
+    .from(samples)
+    .where(isNotNull(samples.ownerId));
+  return {
+    files: MAX_UPLOAD_FILES - (usage?.kept ?? 0),
+    bytes: MAX_STORED_UPLOAD_BYTES - (usage?.bytes ?? 0),
+  };
+}
+
+export async function createUploads(db: Database, sessionId: string, rows: UploadRow[]) {
+  const size = rows.reduce((total, row) => total + row.sizeBytes, 0);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('soundalike.uploads'))`);
+    const room = await uploadRoom(tx, sessionId);
+    if (rows.length > room.files) return { refused: "files" as const };
+    if (size > room.bytes) return { refused: "bytes" as const };
+    const owned = rows.map((row) => ({ ...row, ownerId: sessionId }));
+    return { created: await tx.insert(samples).values(owned).returning(columns) };
+  });
 }
 
 export async function deleteUpload(
@@ -179,6 +207,18 @@ export async function markFailed(db: Database, id: string, reason: string) {
     .update(samples)
     .set({ status: "failed", failureReason: reason })
     .where(and(eq(samples.id, id), ne(samples.status, "ready")));
+}
+
+export async function failStalledUploads(db: Database, reason: string) {
+  await db
+    .update(samples)
+    .set({ status: "failed", failureReason: reason })
+    .where(
+      and(
+        inArray(samples.status, ["pending", "processing"]),
+        lt(samples.createdAt, sql`now() - interval '30 minutes'`),
+      ),
+    );
 }
 
 export function findExpiredUploads(db: Database, limit: number) {

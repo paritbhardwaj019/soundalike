@@ -12,6 +12,7 @@ const EXAMPLES = ["dark punchy kick", "crisp clap with a tail", "tight closed ha
 export function SearchBar({
   inputRef,
   query,
+  source,
   showExamples,
   busy,
   onSearch,
@@ -19,17 +20,19 @@ export function SearchBar({
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
   query: string;
+  source: string;
   showExamples: boolean;
   busy: boolean;
   onSearch: (query: string) => void;
   onFile: (file: File) => void;
 }) {
   const [draft, setDraft] = useState(query);
-  const [synced, setSynced] = useState(query);
+  const current = `${source}:${query}`;
+  const [synced, setSynced] = useState(current);
   const picker = useRef<HTMLInputElement>(null);
 
-  if (query !== synced) {
-    setSynced(query);
+  if (current !== synced) {
+    setSynced(current);
     if (query !== draft.trim()) setDraft(query);
   }
 

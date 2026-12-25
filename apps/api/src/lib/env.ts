@@ -10,7 +10,8 @@ export interface Bindings {
   HYPERDRIVE: Hyperdrive;
   AUDIO: R2Bucket;
   EMBED_QUEUE: Queue<EmbedJob>;
-  RATE_LIMITER: RateLimit;
+  SEARCH_RATE_LIMITER: RateLimit;
+  UPLOAD_RATE_LIMITER: RateLimit;
 }
 
 export interface AppEnv {

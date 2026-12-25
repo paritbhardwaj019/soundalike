@@ -48,14 +48,14 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Quality
 
-Text precision at 5 on CC0 one-shots, using the prompt `the sound of {}`. "4 categories" is 56 sounds (kick, snare, clap, hat); "6 categories" is 131 sounds and adds tom and cymbal.
+Text precision at 5 and nearest-neighbour agreement on 131 CC0 one-shots (24 each of kick, snare, hat, tom and cymbal, and 11 claps), using the prompt `the sound of {}`.
 
-| Model | 4 categories | 6 categories | 5 nearest, same category (6) |
+| Model | Revision | Text P@5 | 5 nearest, same category |
 | --- | --- | --- | --- |
-| `laion/larger_clap_music_and_speech` (used) | 0.95 | 0.97 | 0.74 |
-| `laion/larger_clap_general` | 1.00 | 0.90 | 0.75 |
-| `laion/larger_clap_music` (untrained) | 0.28 | not measured | not measured |
+| `laion/larger_clap_music_and_speech` (used) | `195c3a3e` | 0.97 | 0.74 |
+| `laion/larger_clap_general` | `ada0c23a` | 0.90 | 0.75 |
+| `laion/larger_clap_music` (untrained) | `a0b4534a` | 0.13 | 0.56 |
 
-The two trained models are close, and the sets are small, so treat the difference as slight. Hi-hats are the weakest text query in both.
+The two trained models are close and the set is small, so treat the difference as slight. Hi-hats are the weakest text query in both. Compare another model with `uv run python -m tests.evaluate <model id> <full revision>`.
 
 To change model, edit `MODEL_ID` and `MODEL_REVISION` in `embedder/config.py`, change `EMBEDDING_MODEL` in `packages/contracts`, and re-embed every stored sound.

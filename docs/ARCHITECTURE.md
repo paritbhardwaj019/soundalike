@@ -4,14 +4,16 @@ Find sounds by describing them or by dropping one in. One page, no accounts.
 
 ## Parts
 
-| Path                 | Responsibility                                                                               | Port |
-| -------------------- | -------------------------------------------------------------------------------------------- | ---- |
-| `apps/web`           | Next.js UI. Talks only to `/api/*`, which it rewrites to the API so cookies stay same-origin | 3100 |
-| `apps/api`           | Hono on Cloudflare Workers. HTTP, R2, Queue consumer, cron cleanup                           | 8787 |
-| `services/embedder`  | Python FastAPI. Audio decoding, CLAP embeddings, waveform peaks                              | 8100 |
-| `packages/contracts` | Zod schemas and limits shared by every TypeScript package                                    |      |
-| `packages/db`        | Drizzle schema, migrations, client, queries, library seeding                                 | 5433 |
-| `tests/e2e`          | Playwright tests against the whole running system                                            |      |
+| Path                 | Responsibility                                                                    | Port |
+| -------------------- | --------------------------------------------------------------------------------- | ---- |
+| `apps/web`           | Next.js UI. Talks only to `/api/*` on its own origin, so cookies stay same-origin | 3100 |
+| `apps/api`           | Hono on Cloudflare Workers. HTTP, R2, Queue consumer, cron cleanup                | 8787 |
+| `services/embedder`  | Python FastAPI. Audio decoding, CLAP embeddings, waveform peaks                   | 8100 |
+| `packages/contracts` | Zod schemas and limits shared by every TypeScript package                         |      |
+| `packages/db`        | Drizzle schema, migrations, client, queries                                       | 5433 |
+| `tools/seed`         | Picks CC0 sounds from the downloaded archive, embeds and stores them              |      |
+| `infra`              | Worker that sends `/api/*` to the API in production                               |      |
+| `tests/e2e`          | Playwright tests against the whole running system                                 |      |
 
 `apps/*` may import `packages/*`. Packages never import apps. SQL lives only in `packages/db/src/queries.ts`.
 
@@ -30,7 +32,7 @@ Find sounds by describing them or by dropping one in. One page, no accounts.
 | `DELETE /uploads/:id`      |                                                  | 204                                     |
 
 Failures always use `errorResponseSchema`. `audioUrl` and `downloadUrl` are `/api/v1/samples/:id/audio` paths, relative to the web origin.
-The web app rewrites `/api/v1/*` to `${API_URL}/v1/*`.
+`/api/v1/*` reaches the API as `/v1/*`: through a Next.js rewrite to `API_URL` locally, and through `infra/web-worker.js` with a service binding in production.
 
 ## Embedder API
 
@@ -52,9 +54,13 @@ Errors: 401 bad secret, 413 too large, 422 not decodable or empty or longer than
 
 ## Upload flow
 
-1. The API checks count, size and file signature (not only extension), writes R2, inserts `pending` rows and enqueues `{ sampleId }`.
+1. The API checks room, count, size and file signature (not only extension), writes R2, inserts `pending` rows and enqueues `{ sampleId }`. Room is 20 uploads per session, not counting failed ones, and 2 GB for all uploads together. The insert checks again under an advisory lock, so parallel requests cannot pass the limits.
 2. The queue consumer sets `processing`, calls the embedder and sets `ready` with embedding, peaks and duration. It is idempotent: a `ready` or missing row is acknowledged without work.
-3. A 422 marks the row `failed` without retrying. Network errors and 5xx retry with backoff, then `failed` on the last attempt.
+3. A 422 marks the row `failed` without retrying. Network errors and 5xx retry with backoff, then `failed` on the last attempt. The hourly cron fails anything still unfinished after 30 minutes. `failureReason` tells the owner why.
+
+## Rate limits
+
+Per client IP and minute: 60 searches and 30 upload requests, counted separately. The web app sends one file per upload request.
 
 ## Storage
 

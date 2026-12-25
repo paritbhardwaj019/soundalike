@@ -9,6 +9,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
-    "@types/node": "latest"
+    "@types/node": "26.6.12"
   }
 }

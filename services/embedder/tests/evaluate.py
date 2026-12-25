@@ -12,15 +12,24 @@ from embedder.errors import ServiceError
 from embedder.model import combine, load_clap
 
 DOWNLOADS = Path(__file__).resolve().parents[3] / "data" / "downloads"
-PATTERNS = {"kick": "kick", "snare": "snare", "clap": "clap", "hat": r"hi[-_ ]?hat|hat(?![a-z])"}
+PATTERNS = {
+    "kick": "kick",
+    "snare": "snare",
+    "clap": "clap",
+    "hat": r"hi[-_ ]?hat|hat(?![a-z])",
+    "tom": r"(?<![a-z])tom(?![a-z])",
+    "cymbal": r"cymbal|crash|(?<![a-z])ride(?![a-z])",
+}
 QUERIES = {
     "kick": ["kick drum", "kick"],
     "snare": ["snare drum", "snare"],
     "clap": ["hand clap", "clap"],
     "hat": ["hi-hat", "hihat"],
+    "tom": ["tom drum", "tom"],
+    "cymbal": ["cymbal", "crash cymbal"],
 }
 TEMPLATES = ["{}", "the sound of {}", "This is a {} sound."]
-PER_CATEGORY = 15
+PER_CATEGORY = 24
 TOP = 5
 
 
@@ -31,7 +40,7 @@ def category_of(name: str) -> str | None:
 
 def main() -> None:
     licenses = json.loads((DOWNLOADS / "licenses.json").read_text())
-    clap = load_clap(None)
+    clap = load_clap(None, *sys.argv[1:3])
     with zipfile.ZipFile(DOWNLOADS / "one_shot_percussive_sounds.zip") as archive:
         entries = {
             Path(entry).stem: entry for entry in archive.namelist() if entry.endswith(".wav")

@@ -36,7 +36,7 @@ test("an upload becomes searchable, stays private and can be deleted", async ({
     drawer.getByRole("listitem").filter({ has: page.getByTitle(title, { exact: true }) });
   await expect(item(name)).toContainText("Ready", PROCESSING);
   await expect(item(broken)).toContainText("Failed", PROCESSING);
-  await expect(item(broken)).toContainText("Couldn't decode it");
+  await expect(item(broken)).toContainText("could not be read");
   await expect(item(broken).getByRole("button", { name: `Play ${broken}` })).toBeDisabled();
 
   await page.reload();
@@ -127,4 +127,23 @@ test("the server refuses disguised and oversized files with clear errors", async
   const oversized = await send(Buffer.concat([tone(1), Buffer.alloc(12 * 1024 * 1024)]));
   expect(oversized.status()).toBe(413);
   expect(await oversized.json()).toMatchObject({ error: { code: "file_too_large" } });
+});
+
+test("a batch of uploads refreshes an open search once", async ({ page }) => {
+  await page.goto("/?q=snare");
+  await expect(rows(page).first()).toBeVisible();
+  let searches = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/search/text")) searches += 1;
+  });
+  await page.getByRole("button", { name: "Add sounds" }).click();
+  const drawer = page.getByRole("dialog", { name: "Your sounds" });
+  const files = [0.2, 0.3, 0.4].map((seconds, index) => ({
+    name: `e2e-batch-${index}.wav`,
+    mimeType: "audio/wav",
+    buffer: tone(seconds),
+  }));
+  await drawer.locator("input[type=file]").setInputFiles(files);
+  await expect(drawer.getByText("Ready")).toHaveCount(files.length, PROCESSING);
+  await expect.poll(() => searches).toBe(1);
 });

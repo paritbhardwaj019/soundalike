@@ -21,34 +21,45 @@ const textBodyLimit = bodyLimit({
 });
 
 export const searchRoutes = new Hono<AppEnv>()
-  .post("/text", rateLimit, textBodyLimit, validate("json", textSearchRequestSchema), async (c) => {
-    const started = Date.now();
-    const { query, categories, limit } = c.req.valid("json");
-    const embedding = await embedText(c.env, c.executionCtx, query);
-    const rows = await searchByEmbedding(c.var.db, {
-      embedding,
-      categories,
-      limit,
-      sessionId: await readSessionId(c),
-    });
-    return c.json<SearchResponse>({
-      results: rows.map(toSearchResult),
-      tookMs: Date.now() - started,
-    });
-  })
-  .post("/audio", rateLimit, validate("query", audioSearchQuerySchema), async (c) => {
-    const started = Date.now();
-    let audio: Uint8Array | undefined;
-    for await (const file of audioParts(c.req.raw, "file", 1)) audio = file.bytes;
-    if (!audio) throw new AppError("invalid_request", "Choose a file to search with");
-    const { embedding } = await embedAudio(c.env, audio);
-    const rows = await searchByEmbedding(c.var.db, {
-      embedding,
-      ...c.req.valid("query"),
-      sessionId: await readSessionId(c),
-    });
-    return c.json<SearchResponse>({
-      results: rows.map(toSearchResult),
-      tookMs: Date.now() - started,
-    });
-  });
+  .post(
+    "/text",
+    rateLimit("SEARCH_RATE_LIMITER"),
+    textBodyLimit,
+    validate("json", textSearchRequestSchema),
+    async (c) => {
+      const started = Date.now();
+      const { query, categories, limit } = c.req.valid("json");
+      const embedding = await embedText(c.env, c.executionCtx, query);
+      const rows = await searchByEmbedding(c.var.db, {
+        embedding,
+        categories,
+        limit,
+        sessionId: await readSessionId(c),
+      });
+      return c.json<SearchResponse>({
+        results: rows.map(toSearchResult),
+        tookMs: Date.now() - started,
+      });
+    },
+  )
+  .post(
+    "/audio",
+    rateLimit("SEARCH_RATE_LIMITER"),
+    validate("query", audioSearchQuerySchema),
+    async (c) => {
+      const started = Date.now();
+      let audio: Uint8Array | undefined;
+      for await (const file of audioParts(c.req.raw, "file", 1)) audio = file.bytes;
+      if (!audio) throw new AppError("invalid_request", "Choose a file to search with");
+      const { embedding } = await embedAudio(c.env, audio);
+      const rows = await searchByEmbedding(c.var.db, {
+        embedding,
+        ...c.req.valid("query"),
+        sessionId: await readSessionId(c),
+      });
+      return c.json<SearchResponse>({
+        results: rows.map(toSearchResult),
+        tookMs: Date.now() - started,
+      });
+    },
+  );

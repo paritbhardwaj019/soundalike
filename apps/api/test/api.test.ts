@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from "@soundalike/contracts";
+import { MAX_STORED_UPLOAD_BYTES, MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from "@soundalike/contracts";
 import { samples } from "@soundalike/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -79,15 +79,37 @@ describe("basics", () => {
     expect(removal.status).toBe(403);
   });
 
-  it("rate limits repeated writes from one client", async () => {
+  it("rate limits searches and uploads separately", async () => {
     fakeEmbedder();
-    const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) {
-      const response = await post("/v1/search/text", JSON.stringify({ query: "kick" }), {
+    fakeQueue();
+    const text = () =>
+      post("/v1/search/text", JSON.stringify({ query: "kick" }), {
         "content-type": "application/json",
-        "cf-connecting-ip": "flood",
       });
-      statuses.push(response.status);
+    const audio = () => post("/v1/search/audio", form("file", ["a.wav", wav()]));
+    const uploads = () => post("/v1/uploads", form("files", ["a.wav", wav()]));
+
+    const searches = vi
+      .spyOn(bindings.SEARCH_RATE_LIMITER, "limit")
+      .mockResolvedValue({ success: false });
+    expect([await text(), await audio(), await uploads()].map((r) => r.status)).toEqual([
+      429, 429, 202,
+    ]);
+    searches.mockRestore();
+    vi.spyOn(bindings.UPLOAD_RATE_LIMITER, "limit").mockResolvedValue({ success: false });
+    expect([await text(), await audio(), await uploads()].map((r) => r.status)).toEqual([
+      200, 200, 429,
+    ]);
+  });
+
+  it("enforces the real search limit per client", async () => {
+    fakeEmbedder();
+    const headers = { "content-type": "application/json", "cf-connecting-ip": "flood" };
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      statuses.push(
+        (await post("/v1/search/text", JSON.stringify({ query: "kick" }), headers)).status,
+      );
     }
     expect(statuses.at(0)).toBe(200);
     expect(statuses.at(-1)).toBe(429);
@@ -245,6 +267,37 @@ describe("uploads", () => {
       cookie,
     });
     expect(await code(response)).toBe("too_many_files");
+    expect(await storedKeys()).toHaveLength(1);
+  });
+
+  it("holds the session limit under parallel uploads and ignores failed ones", async () => {
+    fakeQueue();
+    const { cookie } = await upload();
+    await withDb((db) => db.update(samples).set({ status: "failed" }));
+    const half = Array.from(
+      { length: MAX_UPLOAD_FILES / 2 },
+      (_, i) => [`${i}.wav`, wav()] as [string, Uint8Array],
+    );
+    const responses = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        request("/v1/uploads", { method: "POST", body: form("files", ...half), cookie }),
+      ),
+    );
+    expect(responses.map((response) => response.status).sort()).toEqual([202, 202, 400, 400]);
+    expect(await allRows()).toHaveLength(MAX_UPLOAD_FILES + 1);
+    expect(await storedKeys()).toHaveLength(MAX_UPLOAD_FILES + 1);
+  });
+
+  it("refuses new sessions when upload storage is full", async () => {
+    await seed({
+      ownerId: "someone",
+      expiresAt: new Date(Date.now() + 60_000),
+      sizeBytes: MAX_STORED_UPLOAD_BYTES - 10,
+    });
+    const response = await post("/v1/uploads", form("files", ["a.wav", wav()]));
+    expect(response.status).toBe(503);
+    expect(await code(response)).toBe("uploads_full");
+    expect(await allRows()).toHaveLength(1);
     expect(await storedKeys()).toHaveLength(1);
   });
 

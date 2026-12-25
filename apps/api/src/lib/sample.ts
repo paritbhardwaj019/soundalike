@@ -10,6 +10,7 @@ type PublicColumns = Pick<
   | "durationMs"
   | "peaks"
   | "status"
+  | "failureReason"
   | "creator"
   | "sourceUrl"
 >;
@@ -23,6 +24,7 @@ export function toSample(row: PublicColumns): Sample {
     durationMs: row.durationMs,
     peaks: row.peaks,
     status: row.status,
+    failureReason: row.failureReason,
     origin: row.ownerId === null ? "library" : "upload",
     creator: row.creator,
     sourceUrl: row.sourceUrl,

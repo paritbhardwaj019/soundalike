@@ -19,7 +19,7 @@ const STATUS_TEXT: Record<SampleStatus, string> = {
   failed: "Failed",
 };
 
-const FAILED_REASON = "Couldn't decode it. The file may be damaged, silent or over 60 seconds.";
+const UNKNOWN_FAILURE = "Something went wrong. Delete it and add it again.";
 
 function UploadRow({
   sample,
@@ -54,7 +54,14 @@ function UploadRow({
           <span className="status">{STATUS_TEXT[sample.status]}</span>
           {ready ? ` · ${sample.category} · ${formatDuration(sample.durationMs)}` : null}
         </p>
-        {sample.status === "failed" ? <p className="problem">{FAILED_REASON}</p> : null}
+        {sample.status === "failed" ? (
+          <p className="problem">{sample.failureReason ?? UNKNOWN_FAILURE}</p>
+        ) : null}
+        {player.id === sample.id && player.status === "error" ? (
+          <p className="problem" role="alert">
+            It didn't play. It may have expired, or the server is unreachable.
+          </p>
+        ) : null}
       </div>
       <IconButton
         label={`Find sounds similar to ${sample.name}`}
@@ -87,7 +94,7 @@ export function UploadsPanel({
   onSimilar: (sample: Sample) => void;
   uploads: ReturnType<typeof useUploads>;
 }) {
-  const { list, local, add, remove, dismiss } = uploads;
+  const { list, local, add, remove, removing, dismiss } = uploads;
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const samples = list.data?.samples ?? [];
@@ -160,7 +167,7 @@ export function UploadsPanel({
             sample={sample}
             onSimilar={onSimilar}
             onRemove={remove.mutate}
-            removing={remove.isPending && remove.variables?.id === sample.id}
+            removing={removing.includes(sample.id)}
           />
         ))}
       </ul>

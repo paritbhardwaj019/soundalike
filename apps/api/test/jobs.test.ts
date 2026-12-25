@@ -4,10 +4,12 @@ import {
   createScheduledController,
   getQueueResult,
 } from "cloudflare:test";
+import { samples } from "@soundalike/db";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src";
-import { MAX_ATTEMPTS } from "../src/services/consume";
-import { allRows, bindings, fakeEmbedder, reset, seed, storedKeys } from "./helpers";
+import { ANALYSIS_FAILED, MAX_ATTEMPTS } from "../src/services/consume";
+import { allRows, bindings, fakeEmbedder, reset, seed, storedKeys, withDb } from "./helpers";
 
 beforeEach(async () => {
   vi.restoreAllMocks();
@@ -87,5 +89,20 @@ describe("cron cleanup", () => {
     await worker.scheduled(createScheduledController(), bindings);
     expect(await storedKeys()).toEqual(["library/kept.wav", "uploads/new.wav"]);
     expect(await allRows()).toHaveLength(2);
+  });
+
+  it("fails uploads that stalled and leaves recent ones alone", async () => {
+    const recent = await pending();
+    const stalled = await pending();
+    await withDb((db) =>
+      db
+        .update(samples)
+        .set({ createdAt: new Date(Date.now() - 31 * 60_000) })
+        .where(eq(samples.id, stalled)),
+    );
+    await worker.scheduled(createScheduledController(), bindings);
+    const rows = new Map((await allRows()).map((row) => [row.id, row]));
+    expect(rows.get(recent)?.status).toBe("pending");
+    expect(rows.get(stalled)).toMatchObject({ status: "failed", failureReason: ANALYSIS_FAILED });
   });
 });

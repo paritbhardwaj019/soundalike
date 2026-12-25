@@ -189,6 +189,7 @@ export function Workbench() {
           <SearchBar
             inputRef={searchRef}
             query={state.query}
+            source={state.file ?? state.trail.at(-1)?.id ?? ""}
             showExamples={mode === "browse"}
             busy={query.isFetching}
             onSearch={search}

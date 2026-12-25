@@ -5,6 +5,14 @@ import { createPlayer, type Player, SERVER_SNAPSHOT } from "./engine";
 
 let instance: Player | undefined;
 
+function availableStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function getPlayer() {
   instance ??= createPlayer({
     createAudio: (url) => {
@@ -13,7 +21,7 @@ export function getPlayer() {
       audio.src = url;
       return audio;
     },
-    storage: typeof window === "undefined" ? undefined : window.localStorage,
+    storage: typeof window === "undefined" ? undefined : availableStorage(),
     schedule:
       typeof window === "undefined"
         ? undefined

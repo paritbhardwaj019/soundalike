@@ -33,10 +33,10 @@ def pick_device(override: str | None) -> str:
 
 
 class ClapEmbedder:
-    def __init__(self, device: str) -> None:
+    def __init__(self, device: str, model_id: str, revision: str) -> None:
         self.device = device
-        self.processor = ClapProcessor.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
-        self.model = ClapModel.from_pretrained(MODEL_ID, revision=MODEL_REVISION).to(device).eval()
+        self.processor = ClapProcessor.from_pretrained(model_id, revision=revision)
+        self.model = ClapModel.from_pretrained(model_id, revision=revision).to(device).eval()
 
     def embed_text(self, text: str, template: str = TEXT_TEMPLATE) -> np.ndarray:
         inputs = self.processor(
@@ -55,8 +55,10 @@ class ClapEmbedder:
         return output.pooler_output.cpu().numpy()
 
 
-def load_clap(device: str | None) -> ClapEmbedder:
-    embedder = ClapEmbedder(pick_device(device))
+def load_clap(
+    device: str | None, model_id: str = MODEL_ID, revision: str = MODEL_REVISION
+) -> ClapEmbedder:
+    embedder = ClapEmbedder(pick_device(device), model_id, revision)
     embedder.embed_text("warm up")
     embedder.embed_windows([np.full(SAMPLE_RATE, 0.1, dtype=np.float32)])
     return embedder

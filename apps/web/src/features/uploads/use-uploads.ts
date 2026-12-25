@@ -1,7 +1,7 @@
 "use client";
 
 import { type Sample, uploadListResponseSchema } from "@soundalike/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { describeError, request, requestEmpty } from "@/lib/api";
 import { checkBatch } from "./validate";
@@ -9,6 +9,7 @@ import { checkBatch } from "./validate";
 export type LocalUpload = { key: string; name: string; problem: string | null };
 
 const KEY = ["uploads"];
+const REMOVE_KEY = ["uploads", "remove"];
 const POLL_MS = 1500;
 
 const isUnfinished = (sample: Sample) =>
@@ -26,12 +27,15 @@ export function useUploads() {
   });
 
   const readyCount = list.data?.samples.filter((sample) => sample.status === "ready").length;
+  const working =
+    local.some((item) => !item.problem) || Boolean(list.data?.samples.some(isUnfinished));
   const previousReady = useRef(readyCount);
   useEffect(() => {
+    if (working) return;
     if (previousReady.current !== undefined && readyCount !== previousReady.current)
       client.invalidateQueries({ queryKey: ["results"] });
     previousReady.current = readyCount;
-  }, [readyCount, client]);
+  }, [readyCount, working, client]);
 
   async function sendOne(key: string, file: File) {
     const body = new FormData();
@@ -74,8 +78,14 @@ export function useUploads() {
   }
 
   const remove = useMutation({
+    mutationKey: REMOVE_KEY,
     mutationFn: (sample: Sample) => requestEmpty(`/uploads/${sample.id}`, { method: "DELETE" }),
     onSettled: () => client.invalidateQueries({ queryKey: KEY }),
+  });
+
+  const removing = useMutationState({
+    filters: { mutationKey: REMOVE_KEY, status: "pending" },
+    select: (mutation) => (mutation.state.variables as Sample).id,
   });
 
   return {
@@ -83,6 +93,7 @@ export function useUploads() {
     local,
     add,
     remove,
+    removing,
     dismiss: (key: string) => setLocal((items) => items.filter((item) => item.key !== key)),
   };
 }

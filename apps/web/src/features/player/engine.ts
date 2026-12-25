@@ -84,10 +84,11 @@ export function createPlayer({ createAudio, storage, schedule }: Options) {
     const audio = createAudio(url);
     const isCurrent = () => snapshot.track?.audioUrl === url && cache.get(url) === audio;
     const relay = (type: "playing" | "ended" | "failed") => () => {
-      if (!isCurrent() || !snapshot.id) return;
+      const relevant = isCurrent();
+      if (type === "failed" && cache.get(url) === audio) cache.delete(url);
+      if (!relevant || !snapshot.id) return;
       if (type === "ended") setProgress(0);
       dispatch({ type, id: snapshot.id });
-      if (type === "failed") cache.delete(url);
     };
     audio.addEventListener("playing", relay("playing"));
     audio.addEventListener("ended", relay("ended"));

@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 45
     environment: production
     permissions:
+      actions: read
       contents: read
       id-token: write
     env:
@@ -25,6 +26,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require a green CI run for this commit
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          if [ "$passed" -eq 0 ]; then
+            echo "CI has not passed for $GITHUB_SHA"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Require the public site address
+        run: test -n "$SITE_URL"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
       - name: Refuse placeholder API configuration
         run: |
           if grep -nE '"(WEB_ORIGIN|EMBEDDER_URL)": "http://localhost|"id": "0{32}"' apps/api/wrangler.jsonc; then
@@ -58,5 +72,6 @@ jobs:
         run: bunx opennextjs-cloudflare build && bunx opennextjs-cloudflare deploy
         working-directory: apps/web
         env:
+          SITE_URL: ${{ vars.SITE_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

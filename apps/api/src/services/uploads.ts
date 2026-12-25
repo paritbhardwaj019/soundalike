@@ -5,8 +5,14 @@ import {
   MultipartParseError,
   parseMultipartRequest,
 } from "@remix-run/multipart-parser";
-import { MAX_UPLOAD_BYTES, UPLOAD_TTL_HOURS } from "@soundalike/contracts";
-import { createUploads, type Database, deleteSamples, type NewSampleRow } from "@soundalike/db";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, UPLOAD_TTL_HOURS } from "@soundalike/contracts";
+import {
+  createUploads,
+  type Database,
+  deleteSamples,
+  type UploadRow,
+  uploadRoom,
+} from "@soundalike/db";
 import { AUDIO_MIME_TYPES, detectAudio, displayName, extensionOf } from "../lib/audio";
 import type { Bindings } from "../lib/env";
 import { AppError } from "../lib/errors";
@@ -45,6 +51,11 @@ export async function* audioParts(request: Request, field: string, maxFiles: num
   }
 }
 
+const refusals = {
+  files: () => new AppError("too_many_files", `You can keep up to ${MAX_UPLOAD_FILES} uploads`),
+  bytes: () => new AppError("uploads_full", "Upload storage is full. Try again later."),
+};
+
 async function cleanUp(tasks: Promise<unknown>[]) {
   for (const result of await Promise.allSettled(tasks)) {
     if (result.status === "rejected") console.error("Upload cleanup failed", result.reason);
@@ -56,21 +67,23 @@ export async function storeUploads(
   db: Database,
   request: Request,
   sessionId: string,
-  maxFiles: number,
 ) {
+  const room = await uploadRoom(db, sessionId);
+  if (room.files <= 0) throw refusals.files();
+  if (room.bytes <= 0) throw refusals.bytes();
+
   const stored: string[] = [];
-  const rows: NewSampleRow[] = [];
+  const rows: UploadRow[] = [];
   const expiresAt = new Date(Date.now() + UPLOAD_TTL_HOURS * 60 * 60 * 1000);
   let inserted: string[] = [];
   try {
-    for await (const file of audioParts(request, "files", maxFiles)) {
+    for await (const file of audioParts(request, "files", room.files)) {
       const fileKey = `uploads/${crypto.randomUUID()}.${file.extension}`;
       stored.push(fileKey);
       await env.AUDIO.put(fileKey, file.bytes, {
         httpMetadata: { contentType: AUDIO_MIME_TYPES[file.extension] },
       });
       rows.push({
-        ownerId: sessionId,
         name: file.name,
         fileKey,
         mimeType: AUDIO_MIME_TYPES[file.extension],
@@ -79,10 +92,11 @@ export async function storeUploads(
       });
     }
     if (rows.length === 0) throw new AppError("invalid_request", "Choose at least one file");
-    const created = await createUploads(db, rows);
-    inserted = created.map((row) => row.id);
+    const result = await createUploads(db, sessionId, rows);
+    if (result.refused) throw refusals[result.refused]();
+    inserted = result.created.map((row) => row.id);
     await env.EMBED_QUEUE.sendBatch(inserted.map((sampleId) => ({ body: { sampleId } })));
-    return created;
+    return result.created;
   } catch (error) {
     await cleanUp([
       ...(stored.length > 0 ? [env.AUDIO.delete(stored)] : []),

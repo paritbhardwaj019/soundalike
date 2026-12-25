@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -19,7 +18,7 @@
     "postgres": "3.4.7"
   },
   "devDependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "1.5.0",
     "drizzle-kit": "0.31.11"
   }
 }

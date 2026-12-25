@@ -8,8 +8,7 @@
     "build": "next build",
     "start": "next start --port 3100",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "mock": "bun mocks/server.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@soundalike/contracts": "workspace:*",
@@ -21,11 +20,9 @@
   "devDependencies": {
     "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "4.3.5",
-    "@testing-library/react": "latest",
-    "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "jsdom": "latest",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
     "vitest": "5.1.2",
     "wrangler": "4.177.0"

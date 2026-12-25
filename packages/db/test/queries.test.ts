@@ -155,9 +155,8 @@ describe("privacy", () => {
 
   test("lists own uploads newest first", async () => {
     const older = await upload("a", 0, { createdAt: new Date(Date.now() - hour) });
-    const [newer] = await createUploads(db, [
+    const { created } = await createUploads(db, "a", [
       {
-        ownerId: "a",
         name: "new",
         fileKey: "uploads/new.wav",
         mimeType: "audio/wav",
@@ -167,8 +166,7 @@ describe("privacy", () => {
     ]);
     await insert(0);
 
-    expect(ids(await listUploads(db, "a"))).toEqual([newer?.id ?? "", older.id]);
-    expect(await createUploads(db, [])).toEqual([]);
+    expect(ids(await listUploads(db, "a"))).toEqual([created?.[0]?.id ?? "", older.id]);
   });
 });
 

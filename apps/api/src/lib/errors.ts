@@ -6,6 +6,7 @@ const statuses = {
   not_found: 404,
   file_too_large: 413,
   too_many_files: 400,
+  uploads_full: 503,
   unsupported_audio: 422,
   rate_limited: 429,
   embedder_unavailable: 503,

@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_FILES, type UploadListResponse } from "@soundalike/contracts";
+import type { UploadListResponse } from "@soundalike/contracts";
 import { deleteUpload, findVisibleSample, listUploads } from "@soundalike/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -17,14 +17,9 @@ export const uploadRoutes = new Hono<AppEnv>()
     const rows = sessionId ? await listUploads(c.var.db, sessionId) : [];
     return c.json<UploadListResponse>({ samples: rows.map(toSample) });
   })
-  .post("/", rateLimit, async (c) => {
+  .post("/", rateLimit("UPLOAD_RATE_LIMITER"), async (c) => {
     const session = await startSession(c);
-    const existing = await listUploads(c.var.db, session.sessionId);
-    const remaining = MAX_UPLOAD_FILES - existing.length;
-    if (remaining <= 0) {
-      throw new AppError("too_many_files", `You can keep up to ${MAX_UPLOAD_FILES} uploads`);
-    }
-    const rows = await storeUploads(c.env, c.var.db, c.req.raw, session.sessionId, remaining);
+    const rows = await storeUploads(c.env, c.var.db, c.req.raw, session.sessionId);
     session.issue();
     return c.json<UploadListResponse>({ samples: rows.map(toSample) }, 202);
   })

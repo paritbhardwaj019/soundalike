@@ -11,6 +11,8 @@ import { AppError } from "../lib/errors";
 import { embedAudio } from "./embedder";
 
 export const MAX_ATTEMPTS = 4;
+export const ANALYSIS_FAILED =
+  "The sound could not be analysed because of a problem on our side. Delete it and add it again.";
 const BASE_RETRY_SECONDS = 15;
 
 async function processSample(env: Bindings, db: Database, id: string) {
@@ -49,7 +51,7 @@ async function handle(env: Bindings, db: Database, message: Message<unknown>) {
         return;
       }
       if (message.attempts >= MAX_ATTEMPTS) {
-        await markFailed(db, sampleId, "Sound analysis did not succeed");
+        await markFailed(db, sampleId, ANALYSIS_FAILED);
       }
     } catch (markError) {
       console.error("Could not mark sample as failed", { sampleId }, markError);

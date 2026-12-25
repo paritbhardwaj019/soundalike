@@ -115,24 +115,25 @@ The service is public but every route except `/health` needs the secret. The sta
 cd apps/api
 bunx wrangler login
 bunx wrangler r2 bucket create soundalike-audio
+bunx wrangler r2 bucket lifecycle add soundalike-audio expire-uploads uploads/ --expire-days 2
 bunx wrangler queues create soundalike-embed
 bunx wrangler queues create soundalike-embed-dlq
 bunx wrangler hyperdrive create soundalike-db --caching-disabled true --connection-string="$DATABASE_URL"
 ```
 
+The lifecycle rule removes upload files that lost their database row.
+
 Keep Hyperdrive caching off. With caching, upload status and deletes can look stale.
 
 ### 4. Edit `apps/api/wrangler.jsonc`
 
-| Key                 | Value                                              |
-| ------------------- | -------------------------------------------------- |
-| `hyperdrive[0].id`  | the id printed by `hyperdrive create`              |
-| `vars.WEB_ORIGIN`   | `https://<your domain>`                            |
-| `vars.EMBEDDER_URL` | the Cloud Run URL                                  |
-| `workers_dev`       | add, `false` (only the web Worker reaches the API) |
-| `preview_urls`      | add, `false`                                       |
+| Key                 | Value                                 |
+| ------------------- | ------------------------------------- |
+| `hyperdrive[0].id`  | the id printed by `hyperdrive create` |
+| `vars.WEB_ORIGIN`   | `https://<your domain>`               |
+| `vars.EMBEDDER_URL` | the Cloud Run URL                     |
 
-Keep `localConnectionString`. Local development reads `.dev.vars`, so check it still sets `EMBEDDER_URL` and add `WEB_ORIGIN=http://localhost:3100` there.
+Keep `localConnectionString`, and keep `workers_dev` and `preview_urls` at `false`: only the web Worker may reach the API. Local development reads `EMBEDDER_URL` and `WEB_ORIGIN` from `.dev.vars` instead.
 
 ### 5. API, then web
 
@@ -151,10 +152,13 @@ Add your domain to `apps/web/wrangler.jsonc`:
 
 ```sh
 cd ../web
+export SITE_URL=https://<your domain>
 bunx opennextjs-cloudflare build
 bunx opennextjs-cloudflare deploy
 cd ../..
 ```
+
+`SITE_URL` is baked into the build. Without it, link previews point to localhost.
 
 Always use `opennextjs-cloudflare deploy` for the web app. Plain `wrangler deploy` skips filling the page cache.
 
@@ -185,13 +189,13 @@ Then:
 
 - **Upload** a sound in the browser. It should become ready, play, and delete.
 - **Cache:** search the same new words twice. `gcloud run services logs read soundalike-embedder --region $REGION` should show one `/embed/text`.
-- **Rate limit:** send more than 30 searches in a minute until you get `429`, then search from another network. The second network must not be limited.
+- **Rate limit:** send more than 60 searches in a minute until you get `429`, then search from another network. The second network must not be limited.
 - **Cold start:** wait 30 minutes, search, and time it. Over 30 seconds means you need more CPU or `--min-instances 1`.
 - **Worker CPU:** `bunx wrangler tail soundalike-web` and `soundalike-api`. "Exceeded CPU" on the Free plan means move to Workers Paid.
 
 ## Later deploys from GitHub
 
-`CI` runs on pull requests and on `main`. `Deploy` is manual (Actions, Deploy, Run workflow) and only runs from `main`. It migrates, then deploys embedder, API and web. It stops if the API config still has placeholders.
+`CI` runs on pull requests and on `main`. `Deploy` is manual (Actions, Deploy, Run workflow) and only runs from `main`. It migrates, then deploys embedder, API and web. It stops if CI has not passed for that commit, if `SITE_URL` is missing, or if the API config still has placeholders.
 
 One-time setup:
 
@@ -220,6 +224,7 @@ In GitHub, Settings, Environments, create `production`, add required reviewers, 
 | Secret   | `DATABASE_URL`                   | Neon direct URL                                                                            |
 | Secret   | `CLOUDFLARE_API_TOKEN`           | token from the "Edit Cloudflare Workers" template, plus Queues edit if a deploy is refused |
 | Secret   | `CLOUDFLARE_ACCOUNT_ID`          | account id                                                                                 |
+| Variable | `SITE_URL`                       | `https://<your domain>`                                                                    |
 | Variable | `GCP_PROJECT_ID`                 | project id                                                                                 |
 | Variable | `GCP_REGION`                     | `us-central1`                                                                              |
 | Variable | `GCP_SERVICE_ACCOUNT`            | `soundalike-deploy@<project>.iam.gserviceaccount.com`                                      |

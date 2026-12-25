@@ -1,4 +1,4 @@
-import { type ErrorCode, errorResponseSchema } from "@soundalike/contracts";
+import { type ErrorCode, errorResponseSchema, MAX_UPLOAD_FILES } from "@soundalike/contracts";
 
 export type ApiFailureCode = ErrorCode | "offline" | "bad_response";
 
@@ -57,7 +57,7 @@ const DESCRIPTIONS: Record<ApiFailureCode, { title: string; description: string 
   },
   rate_limited: {
     title: "Slow down a moment",
-    description: "Too many requests in a short time. Wait a few seconds, then try again.",
+    description: "Too many requests in a short time. Wait a minute, then try again.",
   },
   embedder_unavailable: {
     title: "Search is warming up",
@@ -73,7 +73,11 @@ const DESCRIPTIONS: Record<ApiFailureCode, { title: string; description: string 
   },
   too_many_files: {
     title: "Too many files",
-    description: "Send up to 20 files at a time.",
+    description: `You can keep up to ${MAX_UPLOAD_FILES} sounds. Delete one to add another.`,
+  },
+  uploads_full: {
+    title: "Uploads are full right now",
+    description: "Storage is shared and at its limit. Try again in a few hours.",
   },
   unsupported_audio: {
     title: "Can't read that audio",
