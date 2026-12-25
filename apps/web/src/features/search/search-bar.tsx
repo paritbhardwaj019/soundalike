@@ -1,0 +1,141 @@
+"use client";
+
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { Button, Chip, IconButton, Keycap } from "@/components/ui/button";
+import { CloseIcon, FileIcon } from "@/components/ui/icons";
+import { ACCEPT_ATTRIBUTE } from "@/features/uploads/validate";
+import { MAX_QUERY } from "./url-state";
+
+const DEBOUNCE_MS = 300;
+const EXAMPLES = ["dark punchy kick", "crisp clap with a tail", "tight closed hat", "warm low tom"];
+
+export function SearchBar({
+  inputRef,
+  query,
+  showExamples,
+  busy,
+  onSearch,
+  onFile,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  query: string;
+  showExamples: boolean;
+  busy: boolean;
+  onSearch: (query: string) => void;
+  onFile: (file: File) => void;
+}) {
+  const [draft, setDraft] = useState(query);
+  const [synced, setSynced] = useState(query);
+  const picker = useRef<HTMLInputElement>(null);
+
+  if (query !== synced) {
+    setSynced(query);
+    if (query !== draft.trim()) setDraft(query);
+  }
+
+  useEffect(() => {
+    if (draft.trim() === query) return;
+    const timer = setTimeout(() => onSearch(draft), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [draft, query, onSearch]);
+
+  useEffect(() => inputRef.current?.focus(), [inputRef]);
+
+  function run(value: string) {
+    setDraft(value);
+    onSearch(value);
+  }
+
+  return (
+    <search className="search">
+      <form
+        className="search-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearch(draft);
+        }}
+      >
+        <div className="search-field" data-busy={busy || undefined}>
+          <input
+            ref={inputRef}
+            data-search-input
+            type="text"
+            enterKeyHint="search"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={MAX_QUERY}
+            aria-label="Describe a sound"
+            placeholder="Describe a sound…"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => event.key === "Escape" && setDraft("")}
+          />
+          {draft ? (
+            <IconButton
+              label="Clear search text"
+              onClick={() => {
+                run("");
+                inputRef.current?.focus();
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          ) : (
+            <Keycap>/</Keycap>
+          )}
+        </div>
+        <Button className="search-file" onClick={() => picker.current?.click()}>
+          <FileIcon />
+          <span>Search by sound</span>
+        </Button>
+        <input
+          ref={picker}
+          type="file"
+          accept={ACCEPT_ATTRIBUTE}
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) onFile(file);
+            event.target.value = "";
+          }}
+        />
+      </form>
+      {showExamples ? (
+        <p className="examples">
+          <span>Try</span>
+          {EXAMPLES.map((example) => (
+            <button key={example} type="button" className="example" onClick={() => run(example)}>
+              {example}
+            </button>
+          ))}
+        </p>
+      ) : null}
+    </search>
+  );
+}
+
+export function CategoryFilter<T extends string>({
+  options,
+  selected,
+  onToggle,
+  onReset,
+}: {
+  options: readonly T[];
+  selected: readonly T[];
+  onToggle: (option: T) => void;
+  onReset: () => void;
+}) {
+  return (
+    <fieldset className="filters">
+      <legend className="sr-only">Categories</legend>
+      <Chip pressed={!selected.length} onClick={onReset}>
+        all
+      </Chip>
+      {options.map((option) => (
+        <Chip key={option} pressed={selected.includes(option)} onClick={() => onToggle(option)}>
+          {option}
+        </Chip>
+      ))}
+    </fieldset>
+  );
+}

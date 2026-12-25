@@ -45,7 +45,12 @@ export type Sample = z.infer<typeof sampleSchema>;
 export const searchResultSchema = sampleSchema.extend({ similarity: z.number().min(-1).max(1) });
 export type SearchResult = z.infer<typeof searchResultSchema>;
 
-const categoriesSchema = z.array(categorySchema).max(CATEGORIES.length).default([]);
+const categoriesSchema = z.array(categorySchema).max(CATEGORIES.length);
+const categoriesQuerySchema = z
+  .string()
+  .default("")
+  .transform((value) => value.split(",").filter(Boolean) as Category[])
+  .pipe(categoriesSchema);
 const limitSchema = z.coerce
   .number()
   .int()
@@ -55,15 +60,20 @@ const limitSchema = z.coerce
 
 export const textSearchRequestSchema = z.object({
   query: z.string().trim().min(1).max(200),
-  categories: categoriesSchema,
+  categories: categoriesSchema.default([]),
   limit: limitSchema,
 });
 export type TextSearchRequest = z.input<typeof textSearchRequestSchema>;
 
-export const similarQuerySchema = z.object({ limit: limitSchema });
+export const similarQuerySchema = z.object({
+  categories: categoriesQuerySchema,
+  limit: limitSchema,
+});
+
+export const audioSearchQuerySchema = similarQuerySchema;
 
 export const browseQuerySchema = z.object({
-  category: categorySchema.optional(),
+  categories: categoriesQuerySchema,
   cursor: z.uuid().optional(),
   limit: limitSchema,
 });

@@ -122,6 +122,13 @@ describe("search", () => {
     const own = await searchSimilar(db, { id: source.id, sessionId: "a", limit: 10 });
     expect(ids(own ?? [])).toEqual([twin.id, mine.id, other.id]);
 
+    const none = await searchSimilar(db, {
+      id: source.id,
+      sessionId: null,
+      categories: ["cymbal"],
+      limit: 10,
+    });
+    expect(none).toEqual([]);
     expect(await searchSimilar(db, { id: mine.id, sessionId: "b", limit: 10 })).toBeNull();
     expect(await searchSimilar(db, { id: pending.id, sessionId: null, limit: 10 })).toBeNull();
   });

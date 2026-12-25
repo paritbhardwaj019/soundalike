@@ -4,14 +4,14 @@ Nothing here has been deployed. Every command that creates something in Cloudfla
 
 ## What runs where
 
-| Part     | Runs on                                   |
-| -------- | ----------------------------------------- |
-| Web      | Cloudflare Worker `soundalike-web`        |
-| API      | Cloudflare Worker `soundalike-api`        |
-| Files    | R2 bucket `soundalike-audio`              |
-| Jobs     | Queues `soundalike-embed` and `-dlq`      |
+| Part     | Runs on                                     |
+| -------- | ------------------------------------------- |
+| Web      | Cloudflare Worker `soundalike-web`          |
+| API      | Cloudflare Worker `soundalike-api`          |
+| Files    | R2 bucket `soundalike-audio`                |
+| Jobs     | Queues `soundalike-embed` and `-dlq`        |
 | Database | Neon Postgres with pgvector, via Hyperdrive |
-| Embedder | Google Cloud Run `soundalike-embedder`    |
+| Embedder | Google Cloud Run `soundalike-embedder`      |
 
 The model is `laion/larger_clap_music_and_speech`. Its id and revision live only in `services/embedder/embedder/config.py`. The image build reads them from there.
 
@@ -46,11 +46,11 @@ Cloudflare rejects a request body over **100 MB** on Free and Pro domain plans (
 
 About 2 GB of memory, rare traffic, prices checked 25 December 2026.
 
-| Option | Monthly, rare traffic | Notes |
-| ------ | --------------------- | ----- |
-| [Cloud Run](https://cloud.google.com/run/pricing) | $0, plus about $0.10 to $0.30 image storage | Free: 180,000 vCPU-s, 360,000 GiB-s, 2 million requests. Then $0.000024 per vCPU-s and $0.0000025 per GiB-s. Scales to zero. |
-| [Cloudflare Containers](https://developers.cloudflare.com/containers/pricing/) | about $5.50 | Needs Workers Paid ($5). Smallest fit is `standard-1` (4 GiB). Needs extra Worker code. Container start is quoted at a few seconds, before model load. |
-| [Fly.io](https://docs.fly.io/about/pricing) | about $1 stopped when idle, $13.39 always on | `shared-cpu-2x` 2 GB. Stopped machines pay $0.15 per GB of root disk. |
+| Option                                                                         | Monthly, rare traffic                        | Notes                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Cloud Run](https://cloud.google.com/run/pricing)                              | $0, plus about $0.10 to $0.30 image storage  | Free: 180,000 vCPU-s, 360,000 GiB-s, 2 million requests. Then $0.000024 per vCPU-s and $0.0000025 per GiB-s. Scales to zero.                           |
+| [Cloudflare Containers](https://developers.cloudflare.com/containers/pricing/) | about $5.50                                  | Needs Workers Paid ($5). Smallest fit is `standard-1` (4 GiB). Needs extra Worker code. Container start is quoted at a few seconds, before model load. |
+| [Fly.io](https://docs.fly.io/about/pricing)                                    | about $1 stopped when idle, $13.39 always on | `shared-cpu-2x` 2 GB. Stopped machines pay $0.15 per GB of root disk.                                                                                  |
 
 **Cloud Run** is cheapest and needs no extra code. The cost is a slow first request after idle: the container starts and loads the model. This time is **not measured**. The API waits 30 seconds. If a cold start is longer, the first text search fails and a retry works; uploads are retried by the queue. `--min-instances 1` removes cold starts but is then billed all month.
 
@@ -124,13 +124,13 @@ Keep Hyperdrive caching off. With caching, upload status and deletes can look st
 
 ### 4. Edit `apps/api/wrangler.jsonc`
 
-| Key                   | Value                                             |
-| --------------------- | ------------------------------------------------- |
-| `hyperdrive[0].id`    | the id printed by `hyperdrive create`             |
-| `vars.WEB_ORIGIN`     | `https://<your domain>`                           |
-| `vars.EMBEDDER_URL`   | the Cloud Run URL                                 |
-| `workers_dev`         | add, `false` (only the web Worker reaches the API) |
-| `preview_urls`        | add, `false`                                      |
+| Key                 | Value                                              |
+| ------------------- | -------------------------------------------------- |
+| `hyperdrive[0].id`  | the id printed by `hyperdrive create`              |
+| `vars.WEB_ORIGIN`   | `https://<your domain>`                            |
+| `vars.EMBEDDER_URL` | the Cloud Run URL                                  |
+| `workers_dev`       | add, `false` (only the web Worker reaches the API) |
+| `preview_urls`      | add, `false`                                       |
 
 Keep `localConnectionString`. Local development reads `.dev.vars`, so check it still sets `EMBEDDER_URL` and add `WEB_ORIGIN=http://localhost:3100` there.
 
@@ -215,15 +215,15 @@ gcloud iam service-accounts add-iam-policy-binding $SA@$PROJECT_ID.iam.gservicea
 
 In GitHub, Settings, Environments, create `production`, add required reviewers, and limit it to `main`. Required reviewers on a private repository need a paid GitHub plan. Add to that environment:
 
-| Kind     | Name                             | Value                                      |
-| -------- | -------------------------------- | ------------------------------------------ |
-| Secret   | `DATABASE_URL`                   | Neon direct URL                            |
+| Kind     | Name                             | Value                                                                                      |
+| -------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Secret   | `DATABASE_URL`                   | Neon direct URL                                                                            |
 | Secret   | `CLOUDFLARE_API_TOKEN`           | token from the "Edit Cloudflare Workers" template, plus Queues edit if a deploy is refused |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID`          | account id                                 |
-| Variable | `GCP_PROJECT_ID`                 | project id                                 |
-| Variable | `GCP_REGION`                     | `us-central1`                              |
-| Variable | `GCP_SERVICE_ACCOUNT`            | `soundalike-deploy@<project>.iam.gserviceaccount.com` |
-| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `$POOL/providers/soundalike`               |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`          | account id                                                                                 |
+| Variable | `GCP_PROJECT_ID`                 | project id                                                                                 |
+| Variable | `GCP_REGION`                     | `us-central1`                                                                              |
+| Variable | `GCP_SERVICE_ACCOUNT`            | `soundalike-deploy@<project>.iam.gserviceaccount.com`                                      |
+| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `$POOL/providers/soundalike`                                                               |
 
 `EMBEDDER_SECRET` is not in GitHub. It lives in Secret Manager and in the API Worker. To change it, update both, then run `gcloud run services update soundalike-embedder --region $REGION --update-secrets EMBEDDER_SECRET=embedder-secret:latest`.
 
@@ -242,17 +242,17 @@ Database migrations are not rolled back. Keep them compatible with the previous 
 
 ## Monthly cost
 
-| Item | Free allowance | Expected |
-| ---- | -------------- | -------- |
-| [Workers](https://developers.cloudflare.com/workers/platform/pricing/) | 100,000 requests a day, 10 ms CPU each | $0 if CPU fits |
-| Hyperdrive | 100,000 queries a day | $0 |
-| [R2](https://developers.cloudflare.com/r2/pricing/) | 10 GB, 1 million writes, 10 million reads | $0 |
-| [Queues](https://developers.cloudflare.com/queues/platform/pricing/) | 10,000 operations a day | $0 |
-| [Neon](https://neon.com/pricing) | 1 GB, 100 CU-hours | $0 |
-| Cloud Run | see above | $0 |
-| [Artifact Registry](https://cloud.google.com/artifact-registry/pricing) | 0.5 GB | $0.10 to $0.30 (paid) |
-| Workers Paid, only if needed | | $5 (paid) |
-| Domain | | about $1, paid yearly (not checked) |
+| Item                                                                    | Free allowance                            | Expected                            |
+| ----------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------- |
+| [Workers](https://developers.cloudflare.com/workers/platform/pricing/)  | 100,000 requests a day, 10 ms CPU each    | $0 if CPU fits                      |
+| Hyperdrive                                                              | 100,000 queries a day                     | $0                                  |
+| [R2](https://developers.cloudflare.com/r2/pricing/)                     | 10 GB, 1 million writes, 10 million reads | $0                                  |
+| [Queues](https://developers.cloudflare.com/queues/platform/pricing/)    | 10,000 operations a day                   | $0                                  |
+| [Neon](https://neon.com/pricing)                                        | 1 GB, 100 CU-hours                        | $0                                  |
+| Cloud Run                                                               | see above                                 | $0                                  |
+| [Artifact Registry](https://cloud.google.com/artifact-registry/pricing) | 0.5 GB                                    | $0.10 to $0.30 (paid)               |
+| Workers Paid, only if needed                                            |                                           | $5 (paid)                           |
+| Domain                                                                  |                                           | about $1, paid yearly (not checked) |
 
 Plan for **$1 to $2 a month**, or **about $7** with Workers Paid. Delete old images in Artifact Registry, or storage grows with each deploy.
 

@@ -33,8 +33,8 @@ export const sampleRoutes = new Hono<AppEnv>()
   .get("/:id/similar", validate("query", similarQuerySchema), async (c) => {
     const started = Date.now();
     const rows = await searchSimilar(c.var.db, {
+      ...c.req.valid("query"),
       id: sampleId(c.req.param("id")),
-      limit: c.req.valid("query").limit,
       sessionId: await readSessionId(c),
     });
     if (!rows) throw new AppError("not_found", "Sound not found");

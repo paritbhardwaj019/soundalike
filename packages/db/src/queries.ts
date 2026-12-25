@@ -34,6 +34,10 @@ function visibleTo(sessionId: string | null, table: OwnershipColumns = samples) 
     : or(isNull(table.ownerId), ownedBy(sessionId, table));
 }
 
+function inCategories(categories?: Category[]) {
+  return categories?.length ? inArray(samples.category, categories) : undefined;
+}
+
 function similarityFrom(distance: SQL) {
   return sql<number>`greatest(-1, least(1, 1 - (${distance})))`.mapWith(Number);
 }
@@ -57,7 +61,7 @@ export function searchByEmbedding(
       and(
         eq(samples.status, "ready"),
         visibleTo(sessionId),
-        categories?.length ? inArray(samples.category, categories) : undefined,
+        inCategories(categories),
         excludeId ? ne(samples.id, excludeId) : undefined,
       ),
     )
@@ -67,8 +71,9 @@ export function searchByEmbedding(
 
 export async function searchSimilar(
   db: Database,
-  { id, sessionId, limit }: { id: string; sessionId: string | null; limit: number },
+  options: { id: string; sessionId: string | null; categories?: Category[]; limit: number },
 ) {
+  const { id, sessionId, categories, limit } = options;
   const source = alias(samples, "source");
   const isSource = and(eq(source.id, id), eq(source.status, "ready"), visibleTo(sessionId, source));
   const [found] = await db.select({ id: source.id }).from(source).where(isSource);
@@ -79,16 +84,23 @@ export async function searchSimilar(
     .select({ ...columns, similarity: similarityFrom(distance) })
     .from(samples)
     .innerJoin(source, isSource)
-    .where(and(eq(samples.status, "ready"), visibleTo(sessionId), ne(samples.id, id)))
+    .where(
+      and(
+        eq(samples.status, "ready"),
+        visibleTo(sessionId),
+        inCategories(categories),
+        ne(samples.id, id),
+      ),
+    )
     .orderBy(asc(distance), asc(samples.id))
     .limit(limit);
 }
 
 export async function browseSamples(
   db: Database,
-  options: { sessionId: string | null; category?: Category; cursor?: string; limit: number },
+  options: { sessionId: string | null; categories?: Category[]; cursor?: string; limit: number },
 ) {
-  const { sessionId, category, cursor, limit } = options;
+  const { sessionId, categories, cursor, limit } = options;
   const found = await db
     .select(columns)
     .from(samples)
@@ -96,7 +108,7 @@ export async function browseSamples(
       and(
         eq(samples.status, "ready"),
         visibleTo(sessionId),
-        category ? eq(samples.category, category) : undefined,
+        inCategories(categories),
         cursor ? gt(samples.id, cursor) : undefined,
       ),
     )

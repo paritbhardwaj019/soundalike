@@ -17,17 +17,17 @@ Find sounds by describing them or by dropping one in. One page, no accounts.
 
 ## HTTP API (all under `/v1`, schemas in `packages/contracts`)
 
-| Route                      | Request                          | Response                                |
-| -------------------------- | -------------------------------- | --------------------------------------- |
-| `GET /health`              |                                  | `{ "status": "ok" }`                    |
-| `POST /search/text`        | `textSearchRequestSchema` JSON   | `searchResponseSchema`                  |
-| `POST /search/audio`       | multipart `file`                 | `searchResponseSchema`                  |
-| `GET /samples`             | `browseQuerySchema` query        | `browseResponseSchema`                  |
-| `GET /samples/:id/similar` | `similarQuerySchema` query       | `searchResponseSchema`, excluding `:id` |
-| `GET /samples/:id/audio`   | `Range` supported, `?download=1` | audio bytes                             |
-| `GET /uploads`             |                                  | `uploadListResponseSchema`              |
-| `POST /uploads`            | multipart `files` (repeated)     | 202 `uploadListResponseSchema`          |
-| `DELETE /uploads/:id`      |                                  | 204                                     |
+| Route                      | Request                                          | Response                                |
+| -------------------------- | ------------------------------------------------ | --------------------------------------- |
+| `GET /health`              |                                                  | `{ "status": "ok" }`                    |
+| `POST /search/text`        | `textSearchRequestSchema` JSON                   | `searchResponseSchema`                  |
+| `POST /search/audio`       | multipart `file`, `audioSearchQuerySchema` query | `searchResponseSchema`                  |
+| `GET /samples`             | `browseQuerySchema` query                        | `browseResponseSchema`                  |
+| `GET /samples/:id/similar` | `similarQuerySchema` query                       | `searchResponseSchema`, excluding `:id` |
+| `GET /samples/:id/audio`   | `Range` supported, `?download=1`                 | audio bytes                             |
+| `GET /uploads`             |                                                  | `uploadListResponseSchema`              |
+| `POST /uploads`            | multipart `files` (repeated)                     | 202 `uploadListResponseSchema`          |
+| `DELETE /uploads/:id`      |                                                  | 204                                     |
 
 Failures always use `errorResponseSchema`. `audioUrl` and `downloadUrl` are `/api/v1/samples/:id/audio` paths, relative to the web origin.
 The web app rewrites `/api/v1/*` to `${API_URL}/v1/*`.

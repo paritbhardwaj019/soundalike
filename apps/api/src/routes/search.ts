@@ -1,5 +1,5 @@
 import {
-  DEFAULT_RESULT_LIMIT,
+  audioSearchQuerySchema,
   type SearchResponse,
   textSearchRequestSchema,
 } from "@soundalike/contracts";
@@ -36,7 +36,7 @@ export const searchRoutes = new Hono<AppEnv>()
       tookMs: Date.now() - started,
     });
   })
-  .post("/audio", rateLimit, async (c) => {
+  .post("/audio", rateLimit, validate("query", audioSearchQuerySchema), async (c) => {
     const started = Date.now();
     let audio: Uint8Array | undefined;
     for await (const file of audioParts(c.req.raw, "file", 1)) audio = file.bytes;
@@ -44,7 +44,7 @@ export const searchRoutes = new Hono<AppEnv>()
     const { embedding } = await embedAudio(c.env, audio);
     const rows = await searchByEmbedding(c.var.db, {
       embedding,
-      limit: DEFAULT_RESULT_LIMIT,
+      ...c.req.valid("query"),
       sessionId: await readSessionId(c),
     });
     return c.json<SearchResponse>({

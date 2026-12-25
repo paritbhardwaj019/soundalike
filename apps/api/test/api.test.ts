@@ -112,6 +112,27 @@ describe("search and browse", () => {
     expect(first.headers.get("set-cookie")).toBeNull();
   });
 
+  it("filters browse, similar and audio search by several categories", async () => {
+    fakeEmbedder();
+    const source = await seed({ name: "Source", category: "kick" });
+    await seed({ name: "Snare", category: "snare" });
+    await seed({ name: "Hat", category: "hat" });
+    await seed({ name: "Tom", category: "tom" });
+    const names = async (response: Response) => {
+      const body = (await response.json()) as Record<string, { name: string }[]>;
+      return (body.results ?? body.samples ?? []).map((item) => item.name).sort();
+    };
+    const filter = "categories=snare,hat";
+    expect(await names(await request(`/v1/samples?${filter}`))).toEqual(["Hat", "Snare"]);
+    expect(await names(await request(`/v1/samples/${source}/similar?${filter}`))).toEqual([
+      "Hat",
+      "Snare",
+    ]);
+    const heard = await post(`/v1/search/audio?${filter}`, form("file", ["a.wav", wav()]));
+    expect(await names(heard)).toEqual(["Hat", "Snare"]);
+    expect((await request("/v1/samples?categories=banjo")).status).toBe(400);
+  });
+
   it("maps embedder failures", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     fakeEmbedder(500);

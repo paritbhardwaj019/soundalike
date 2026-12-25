@@ -1,0 +1,10 @@
+{
+  "root": false,
+  "extends": "//",
+  "overrides": [
+    {
+      "includes": ["src/features/search/results-list.tsx"],
+      "linter": { "rules": { "a11y": { "noNoninteractiveElementToInteractiveRole": "off" } } }
+    }
+  ]
+}
