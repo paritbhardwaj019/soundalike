@@ -1,3 +1,4 @@
 ENVIRONMENT=local
+WEB_ORIGIN=http://localhost:3100
 EMBEDDER_URL=http://localhost:8100
 EMBEDDER_SECRET=local-development-secret

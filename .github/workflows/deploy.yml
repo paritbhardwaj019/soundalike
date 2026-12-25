@@ -1,0 +1,62 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/soundalike/embedder:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse placeholder API configuration
+        run: |
+          if grep -nE '"(WEB_ORIGIN|EMBEDDER_URL)": "http://localhost|"id": "0{32}"' apps/api/wrangler.jsonc; then
+            echo "Set the production values in apps/api/wrangler.jsonc first"
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+      - name: Migrate the database
+        run: bun packages/db/src/migrate.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build and push the embedder
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" services/embedder
+          docker push "$IMAGE"
+      - name: Deploy the embedder
+        run: gcloud run deploy soundalike-embedder --image "$IMAGE" --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}"
+      - name: Deploy the API
+        run: bunx wrangler deploy
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Build and deploy the web app
+        run: bunx opennextjs-cloudflare build && bunx opennextjs-cloudflare deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
