@@ -3,6 +3,7 @@
 import { Fragment, type RefObject, useEffect, useRef, useState } from "react";
 import { Button, IconButton, Keycap, PianoKey } from "@/components/ui/button";
 import { CloseIcon, FileIcon } from "@/components/ui/icons";
+import { playPianoKey } from "@/features/player/piano";
 import { ACCEPT_ATTRIBUTE } from "@/features/uploads/validate";
 import { MAX_QUERY } from "./url-state";
 
@@ -137,7 +138,13 @@ export function CategoryFilter<T extends string>({
   return (
     <fieldset className="filters">
       <legend className="sr-only">Categories</legend>
-      <PianoKey pressed={!selected.length} onClick={onReset}>
+      <PianoKey
+        pressed={!selected.length}
+        onClick={() => {
+          playPianoKey(0);
+          onReset();
+        }}
+      >
         all
       </PianoKey>
       {options.map((option, index) => (
@@ -145,7 +152,13 @@ export function CategoryFilter<T extends string>({
           {KEYS_WITHOUT_SHARP.has(index % 7) ? null : (
             <span className="piano-sharp" aria-hidden="true" />
           )}
-          <PianoKey pressed={selected.includes(option)} onClick={() => onToggle(option)}>
+          <PianoKey
+            pressed={selected.includes(option)}
+            onClick={() => {
+              playPianoKey(index + 1);
+              onToggle(option);
+            }}
+          >
             {option}
           </PianoKey>
         </Fragment>

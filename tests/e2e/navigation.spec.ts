@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, names, openLibrary, rows, test, tone } from "./support.ts";
+import { chip, expect, names, openLibrary, rows, test, tone } from "./support.ts";
 
 const findSimilar = (page: Page, index: number) =>
   rows(page)
@@ -157,4 +157,29 @@ test("space stops a sound that was started from its waveform", async ({ page }) 
   await expect(row.getByRole("button", { name: /^Stop / })).toBeVisible();
   await page.keyboard.press("Space");
   await expect(row.getByRole("button", { name: /^Play / })).toBeVisible({ timeout: 3000 });
+});
+
+test("category keys play their note and follow the volume", async ({ page }) => {
+  await page.addInitScript(() => {
+    const notes: number[] = [];
+    Object.assign(window, { notes });
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      notes.push(Math.round(this.frequency.value));
+      start.call(this, when);
+    };
+  });
+  const fundamentals = () =>
+    page.evaluate(() => {
+      const { notes } = window as unknown as { notes: number[] };
+      return notes.filter((_, index) => index % 6 === 0);
+    });
+  await openLibrary(page);
+  await chip(page, "kick").click();
+  await chip(page, "tom").click();
+  await chip(page, "all").click();
+  expect(await fundamentals()).toEqual([294, 494, 262]);
+  await page.getByRole("slider", { name: "Volume" }).fill("0");
+  await chip(page, "clap").click();
+  expect(await fundamentals()).toHaveLength(3);
 });
