@@ -1,7 +1,7 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { Button, Chip, IconButton, Keycap } from "@/components/ui/button";
+import { Fragment, type RefObject, useEffect, useRef, useState } from "react";
+import { Button, IconButton, Keycap, PianoKey } from "@/components/ui/button";
 import { CloseIcon, FileIcon } from "@/components/ui/icons";
 import { ACCEPT_ATTRIBUTE } from "@/features/uploads/validate";
 import { MAX_QUERY } from "./url-state";
@@ -114,6 +114,8 @@ export function SearchBar({
   );
 }
 
+const KEYS_WITHOUT_SHARP = new Set([2, 6]);
+
 export function CategoryFilter<T extends string>({
   options,
   selected,
@@ -128,13 +130,18 @@ export function CategoryFilter<T extends string>({
   return (
     <fieldset className="filters">
       <legend className="sr-only">Categories</legend>
-      <Chip pressed={!selected.length} onClick={onReset}>
+      <PianoKey pressed={!selected.length} onClick={onReset}>
         all
-      </Chip>
-      {options.map((option) => (
-        <Chip key={option} pressed={selected.includes(option)} onClick={() => onToggle(option)}>
-          {option}
-        </Chip>
+      </PianoKey>
+      {options.map((option, index) => (
+        <Fragment key={option}>
+          {KEYS_WITHOUT_SHARP.has(index % 7) ? null : (
+            <span className="piano-sharp" aria-hidden="true" />
+          )}
+          <PianoKey pressed={selected.includes(option)} onClick={() => onToggle(option)}>
+            {option}
+          </PianoKey>
+        </Fragment>
       ))}
     </fieldset>
   );

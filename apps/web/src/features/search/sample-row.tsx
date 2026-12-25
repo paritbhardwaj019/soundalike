@@ -3,7 +3,6 @@
 import { memo } from "react";
 import { IconButton } from "@/components/ui/button";
 import { DownloadIcon, PlayIcon, SimilarIcon, StopIcon } from "@/components/ui/icons";
-import { GuitarString } from "@/features/player/guitar-string";
 import { isSounding, type PlayerStatus } from "@/features/player/machine";
 import { getPlayer, useProgress } from "@/features/player/use-player";
 import { Waveform } from "@/features/player/waveform";
@@ -131,7 +130,6 @@ export const SampleRow = memo(function SampleRow({
         >
           <DownloadIcon />
         </a>
-        <GuitarString playing={current && status === "playing"} />
       </td>
     </tr>
   );

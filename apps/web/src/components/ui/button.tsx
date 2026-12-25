@@ -47,8 +47,8 @@ export function IconButton({
   );
 }
 
-export function Chip({ pressed, ...props }: ComponentProps<"button"> & { pressed?: boolean }) {
-  return <button type="button" className="chip" aria-pressed={pressed} {...props} />;
+export function PianoKey({ pressed, ...props }: ComponentProps<"button"> & { pressed?: boolean }) {
+  return <button type="button" className="piano-key" aria-pressed={pressed} {...props} />;
 }
 
 export function Keycap({ children }: { children: ReactNode }) {
