@@ -50,7 +50,7 @@ cd services/embedder
 uv run --env-file ../../.env python -m embedder
 ```
 
-Get the sounds from [Freesound One-Shot Percussive Sounds](https://zenodo.org/records/3665275). Put `one_shot_percussive_sounds.zip` and the licence file, named `licenses.json`, in `data/downloads/`. Then:
+Load the sounds and start the app:
 
 ```sh
 bun run db:seed
@@ -80,4 +80,4 @@ cd services/embedder && uv run pytest
 
 ## Sounds
 
-Only sounds marked CC0 are used. Each one shows its creator and links to its Freesound page.
+The sounds come from [Freesound One-Shot Percussive Sounds](https://zenodo.org/records/3665275). Only those marked CC0 are used. Each one shows its creator and links to its Freesound page.

@@ -164,8 +164,6 @@ Always use `opennextjs-cloudflare deploy` for the web app. Plain `wrangler deplo
 
 ### 6. Seed the library
 
-Needs `data/downloads/one_shot_percussive_sounds.zip` and `data/downloads/licenses.json` from [Freesound One-Shot Percussive Sounds](https://zenodo.org/records/3665275) (the licence file may be named `licenses.txt` there). Only CC0 sounds are used.
-
 The simplest way is to run the embedder on your machine (same model, no cloud cost, see `services/embedder/README.md`), with `EMBEDDER_URL` and `EMBEDDER_SECRET` in `.env`. Then:
 
 ```sh

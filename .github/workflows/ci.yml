@@ -128,16 +128,7 @@ jobs:
         with:
           path: data/downloads
           key: freesound-one-shot-3665275
-      - name: Seed the sound library
-        run: |
-          mkdir -p data/downloads
-          cd data/downloads
-          base=https://zenodo.org/api/records/3665275/files
-          [ -f licenses.json ] || curl -fsSL --retry 3 -o licenses.json "$base/licenses.txt/content"
-          [ -f one_shot_percussive_sounds.zip ] || curl -fsSL --retry 3 -o one_shot_percussive_sounds.zip "$base/one_shot_percussive_sounds.zip/content"
-          printf '%s  %s\n' 25f95a0e38d3ac4ae868f56c378fbccb licenses.json 278994c2a7b92a24a4daad99f40c13db one_shot_percussive_sounds.zip | md5sum -c
-          cd ../..
-          bun run db:seed
+      - run: bun run db:seed
       - run: bunx playwright install --with-deps chromium
         working-directory: tests/e2e
       - run: bun run --cwd tests/e2e e2e

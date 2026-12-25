@@ -7,6 +7,7 @@ import { CATEGORIES, embedAudioResponseSchema } from "@soundalike/contracts";
 import { createDatabase, listReadyLibrarySourceIds, upsertLibrarySample } from "@soundalike/db";
 import { getPlatformProxy } from "wrangler";
 import { z } from "zod";
+import { ensureArchive } from "./archive";
 import { type Candidate, candidates, licensesSchema } from "./catalog";
 import { fillCategory, type Outcome } from "./select";
 
@@ -30,10 +31,9 @@ const env = z
   })
   .parse(process.env);
 
-const zip = fromRoot("data/downloads/one_shot_percussive_sounds.zip");
-const licenses = licensesSchema.parse(
-  await Bun.file(fromRoot("data/downloads/licenses.json")).json(),
-);
+const archive = await ensureArchive(fromRoot("data/downloads"));
+const zip = archive.zip;
+const licenses = licensesSchema.parse(await Bun.file(archive.licenses).json());
 const listing = await run("unzip", ["-Z1", zip], { maxBuffer: 16 * 1024 * 1024 });
 const entries = new Map(
   listing.stdout

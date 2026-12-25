@@ -1,6 +1,6 @@
 # Library seeding
 
-Seeds CC0 sounds from `data/downloads/` into Postgres and R2. It is safe to run again: ready sounds are skipped.
+Seeds CC0 sounds into Postgres and R2. The first run downloads the archive (113 MB) to `data/downloads/`. It is safe to run again: ready sounds are skipped.
 
 Requires Postgres migrated (`bun run db:up && bun run db:migrate`) and the embedder running. Reads `DATABASE_URL`, `EMBEDDER_URL` and `EMBEDDER_SECRET` from the environment or the root `.env`.
 
