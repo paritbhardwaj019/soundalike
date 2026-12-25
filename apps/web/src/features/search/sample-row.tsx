@@ -100,6 +100,7 @@ export const SampleRow = memo(function SampleRow({
           tabIndex={-1}
           aria-hidden="true"
           onClick={(event) => {
+            event.currentTarget.closest("tr")?.focus();
             const box = event.currentTarget.getBoundingClientRect();
             const at = event.detail ? (event.clientX - box.left) / box.width : 0;
             getPlayer().play(sample, Math.min(0.99, Math.max(0, at)));

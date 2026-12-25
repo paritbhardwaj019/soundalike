@@ -225,7 +225,9 @@
       translate 120ms var(--ease-out),
       visibility 120ms;
   }
-  :is(header, .upload) [data-tip] {
+  :is(header, .upload, .toast) [data-tip],
+  .search-file,
+  [data-download] {
     --tip-left: auto;
     --tip-right: 0;
     --tip-x: 0;
@@ -338,6 +340,9 @@
     clip-path: inset(50%);
   }
   @media (min-width: 40rem) {
+    .search-file::after {
+      display: none;
+    }
     .search-file {
       width: auto;
       padding-inline: 1.125rem;

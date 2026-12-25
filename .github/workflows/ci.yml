@@ -97,7 +97,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
@@ -119,9 +119,30 @@ jobs:
       - uses: ./.github/actions/setup
       - run: cp .env.example .env && cp apps/api/.dev.vars.example apps/api/.dev.vars
       - run: bun run db:migrate
+      - name: Start the embedder
+        run: |
+          docker build -t soundalike-embedder services/embedder
+          docker run -d --name embedder -p 127.0.0.1:8100:8100 -e EMBEDDER_SECRET=local-development-secret soundalike-embedder
+          curl --silent --fail --retry 60 --retry-delay 5 --retry-all-errors http://127.0.0.1:8100/health
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/downloads
+          key: freesound-one-shot-3665275
+      - name: Seed the sound library
+        run: |
+          mkdir -p data/downloads
+          cd data/downloads
+          base=https://zenodo.org/api/records/3665275/files
+          [ -f licenses.json ] || curl -fsSL --retry 3 -o licenses.json "$base/licenses.txt/content"
+          [ -f one_shot_percussive_sounds.zip ] || curl -fsSL --retry 3 -o one_shot_percussive_sounds.zip "$base/one_shot_percussive_sounds.zip/content"
+          printf '%s  %s\n' 25f95a0e38d3ac4ae868f56c378fbccb licenses.json 278994c2a7b92a24a4daad99f40c13db one_shot_percussive_sounds.zip | md5sum -c
+          cd ../..
+          bun run db:seed
       - run: bunx playwright install --with-deps chromium
         working-directory: tests/e2e
       - run: bun run --cwd tests/e2e e2e
+      - if: failure()
+        run: docker logs embedder
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

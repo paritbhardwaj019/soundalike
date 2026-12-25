@@ -84,7 +84,11 @@ export function SearchBar({
             <Keycap>/</Keycap>
           )}
         </div>
-        <Button className="search-file" onClick={() => picker.current?.click()}>
+        <Button
+          className="search-file"
+          data-tip="Search by sound"
+          onClick={() => picker.current?.click()}
+        >
           <FileIcon />
           <span>Search by sound</span>
         </Button>
