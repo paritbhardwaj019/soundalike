@@ -183,3 +183,27 @@ test("category keys play their note and follow the volume", async ({ page }) => 
   await chip(page, "clap").click();
   expect(await fundamentals()).toHaveLength(3);
 });
+
+test("late results do not take focus away from the search box", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/similar\?/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openLibrary(page);
+  const first = await names(page).nth(0).innerText();
+  await rows(page).first().focus();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Similar to ${first}`);
+  await page.keyboard.press("/");
+  const box = page.getByRole("textbox", { name: "Describe a sound" });
+  await expect(box).toBeFocused();
+
+  release();
+  await expect(names(page).first()).not.toHaveText(first);
+  await expect(page.locator(".results")).not.toHaveAttribute("aria-busy", "true");
+  await expect(box).toBeFocused();
+});

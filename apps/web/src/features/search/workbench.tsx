@@ -134,6 +134,7 @@ export function Workbench() {
   useEffect(() => {
     if (!followResults.current || !settled || !firstId) return;
     followResults.current = false;
+    if (document.activeElement === searchRef.current) return;
     rowElement(firstId)?.focus({ preventScroll: true });
   }, [settled, firstId]);
 
